@@ -2262,11 +2262,11 @@ function getOrd(){if(!ORD){try{ORD=JSON.parse(localStorage.getItem('rionOrd')||'
 let ORDMSG='';
 let ORDQ=Promise.resolve();
 function ordSave(){ORDQ=ORDQ.then(_ordSave,_ordSave);return ORDQ}
-async function _ordSave(){const O=getOrd();localStorage.setItem('rionOrd',JSON.stringify(O));
+async function _ordSave(){const O=getOrd();O.ts=Date.now();localStorage.setItem('rionOrd',JSON.stringify(O));
   if(!localStorage.getItem(GHK)){ORDMSG='ذخیره شد (فقط روی این مرورگر؛ برای همگام‌سازی توکن گیت‌هاب را در تنظیمات ثبت کنید)';return}
   let ok=false,err='';for(let i=0;i<3&&!ok;i++){try{ok=await ghPush(O,GH.ordPath,'orders')==='ok'}catch(e){err=e.message;if(!err.includes('409'))break;await new Promise(r=>setTimeout(r,400))}}
   ORDMSG=ok?'✔ ذخیره شد':(err?'⚠ در گیت‌هاب ثبت نشد ('+err+')':'ذخیره شد (فقط روی این مرورگر)')}
-async function fetchOrd(){try{const r=await fetch(`https://raw.githubusercontent.com/${GH.repo}/${GH.branch}/${GH.ordPath}?t=${Date.now()}`,{cache:'no-store'});if(!r.ok)return null;return await r.json()}catch(e){return null}}
+async function fetchOrd(){try{const tk=localStorage.getItem(GHK);if(tk){const r=await fetch(`https://api.github.com/repos/${GH.repo}/contents/${GH.ordPath}?ref=${GH.branch}&t=${Date.now()}`,{headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw+json'},cache:'no-store'});if(r.ok)return await r.json()}}catch(e){}try{const r=await fetch(`https://raw.githubusercontent.com/${GH.repo}/${GH.branch}/${GH.ordPath}?t=${Date.now()}`,{cache:'no-store'});if(!r.ok)return null;return await r.json()}catch(e){return null}}
 const SFAC=[['paya','پایا',g=>/PAYA/i.test(g)],['delvan','دلوان',g=>/DELVAN/i.test(g)],['other','سایر',g=>!/PAYA|DELVAN/i.test(g)]];
 const NM=(STK[0]&&STK[0].m.length)||8,SMON=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'].slice(0,NM),LASTM=SMON[NM-1];
 function stkRows(sf){
@@ -2381,7 +2381,7 @@ function listView(){
   const chips=ST.map(([n,l,c])=>`<div style="border:1px solid #dfe7f5;border-radius:12px;padding:8px 10px;text-align:center;border-top:3px solid ${c}"><div class="note">${n}</div><b>${fa(cnt(l))}</b></div>`).join('');
   const sorted=rows.slice().sort((a,b)=>(a.fac>b.fac?1:a.fac<b.fac?-1:0)||(a.c||'').localeCompare(b.c||'','en',{numeric:true}));
   const body=sorted.map(x=>{const st=ST.find(q=>q[1]===x.l);const col=st?st[2]:'#6b7280';
-    return `<tr><td dir="ltr" style="text-align:right;font-size:11px"><b>${esc(x.c)}</b></td><td>${FN[x.fac]}</td><td class="n">${fm(x.s)}</td><td class="n">${x.cover==null?'—':fa(Math.round(x.cover*10)/10)}</td><td class="n">${x.sug>0?fm(x.sug):'—'}</td><td class="n">${x.ord?fm(x.ord):'—'}</td><td style="color:${col};font-weight:700">${x.tr?(st?st[0]:'—'):'<span class="note">ثبت نشده</span>'}${x.l===5&&x.fm?' ('+fm(x.fm)+' م)':''}</td><td dir="ltr" style="text-align:right;font-size:11px">${esc(x.dt||'')}</td></tr>`}).join('');
+    return `<tr style="${x.tr?'background:#d1f5dd':''}"><td dir="ltr" style="text-align:right;font-size:11px"><b>${esc(x.c)}</b></td><td>${FN[x.fac]}</td><td class="n">${fm(x.s)}</td><td class="n">${x.cover==null?'—':fa(Math.round(x.cover*10)/10)}</td><td class="n">${x.sug>0?fm(x.sug):'—'}</td><td class="n">${x.ord?fm(x.ord):'—'}</td><td style="color:${x.tr?'#14532d':col};font-weight:700">${x.tr?(x.l===3?'تو رنگ زی هست':x.l===5?'تو انبار نشسته'+(x.fm?' ('+fm(x.fm)+' متر)':''):(st?st[0]:'—')):'<span class="note">ثبت نشده</span>'}</td><td dir="ltr" style="text-align:right;font-size:11px">${esc(x.dt||'')}</td></tr>`}).join('');
   return `<div class="seg" style="margin-bottom:12px">${sfBtns()}</div><div data-cap style="padding:14px;background:#fff;border:1px solid #dfe7f5;border-radius:16px"><div style="font-weight:700;margin-bottom:10px">لیست سفارشات (پایا و دلوان)</div><button class="btn sec dl_xls" style="height:34px;padding:0 12px;font-size:12px;border-radius:10px;margin:0 0 10px">⬇ دانلود اکسل</button>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px">${chips}</div>
   <p class="note">مرحله هر کد از بخش «پیگیری سفارش» خوانده می‌شود. موجودی و پیشنهاد سفارش بر اساس تنظیمات انبار محاسبه شده‌اند.</p>
@@ -2642,7 +2642,7 @@ $('guide').addEventListener('click',e=>{
 
 const SAVED=(()=>{try{return JSON.parse(localStorage.getItem('rionData')||'null')}catch(e){return null}})();
 (async()=>{const ra=await fetchRemoteAcc();if(ra&&ra.length){ACCR=ra;localStorage.setItem('rionAcc',JSON.stringify(ra))}
-{const ro=await fetchOrd();if(ro&&ro.o){ORD=ro;ORD.tr=ORD.tr||[];if(ORD.v!==3){ORD.v=3;ORD.t=3;ORD.f='all'}ORD.t=ORD.t||3;ORD.b=ORD.b||'max';ORD.f=ORD.f||'all';ORD.L=ORD.L==null?3:ORD.L;ORD.mn=ORD.mn==null?250:ORD.mn;localStorage.setItem('rionOrd',JSON.stringify(ro))}}
+{const ro=await fetchOrd();if(ro&&ro.o&&!((getOrd().ts||0)>(ro.ts||0))){ORD=ro;ORD.tr=ORD.tr||[];if(ORD.v!==3){ORD.v=3;ORD.t=3;ORD.f='all'}ORD.t=ORD.t||3;ORD.b=ORD.b||'max';ORD.f=ORD.f||'all';ORD.L=ORD.L==null?3:ORD.L;ORD.mn=ORD.mn==null?250:ORD.mn;localStorage.setItem('rionOrd',JSON.stringify(ro))}}
 {const rd=await fetchDisc();if(rd&&typeof rd==='object'&&!Array.isArray(rd)&&rd.g){DSC=rd;rd.g=rd.g||{};['p','t','y','f'].forEach(k=>{rd.g[k]=rd.g[k]||{shops:{}};rd.g[k].shops=rd.g[k].shops||{}});rd.g.t.tiers=rd.g.t.tiers||'';rd.unit='rial';localStorage.setItem('rionDisc',JSON.stringify(rd))}}
 {const fr=await fetchFU();if(fr&&typeof fr==='object'&&!Array.isArray(fr)){FU=fr;localStorage.setItem('rionFU',JSON.stringify(fr))}}
 const rl=await fetchAlias();if(rl&&typeof rl==='object'&&!Array.isArray(rl)){ALIAS=rl;localStorage.setItem('rionAlias',JSON.stringify(rl))}
