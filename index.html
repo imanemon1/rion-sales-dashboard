@@ -2461,8 +2461,8 @@ function trackHtml(O){
   if(F==='other')return '<p class="note">پیگیری سفارش فقط برای پایا و دلوان است.</p>';
   const fn=SFAC.find(f=>f[0]===F)[2];
   const items=O.tr.map((x,i)=>({x,i})).filter(o=>o.x.g===F);
-  const used=new Set(O.tr.map(x=>x.c));
-  const codes=STK.filter(x=>fn(x.g||'')&&!used.has(x.c)).map(x=>x.c);
+  const used=new Set(O.tr.filter(x=>x.g===F).map(x=>x.c));
+  const codes=[...new Set(STK.filter(x=>fn(x.g||'')&&!used.has(x.c)).map(x=>x.c))].sort((p,q)=>p.localeCompare(q,'en',{numeric:true}));
   const inp='box-sizing:border-box;padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;font-size:16px;min-width:0';
   const bar=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="btn ${TRADD?'':'sec'}" id="tr_addt" style="padding:10px 4px">+ افزودن</button><button class="btn ${TREDIT?'':'sec'}" id="tr_edt" style="padding:10px 4px">${TREDIT?'ذخیره و بستن':'ویرایش'}</button></div>`;
   const add=TRADD?`<div style="margin:8px 0"><div class="note" style="margin:0 0 4px">تاریخ ثبت سفارش (شمسی)</div><input id="tr_dt" value="${jtoday()}" dir="ltr" placeholder="yyyy/mm/dd" style="${inp};width:100%;direction:ltr"></div><div style="display:grid;grid-template-columns:2fr 1fr auto;gap:6px;margin:8px 0;align-items:center"><select id="tr_add" style="${inp};direction:ltr"><option value="">انتخاب کد…</option>${codes.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select><input id="tr_m" type="number" min="0" placeholder="متراژ سفارش" style="${inp};width:100%"><button class="btn" id="tr_addb" style="padding:9px 12px">ثبت</button></div>`:'';
