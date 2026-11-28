@@ -2366,25 +2366,54 @@ function capImg(el,btn){
       const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove()},'image/png')};
   img.onerror=fail;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
-document.addEventListener('click',e=>{const x=e.target.closest('.dl_xls');if(x){const t=x.closest('[data-cap]').querySelector('table'),ws=XLSX.utils.table_to_sheet(t,{raw:false}),wb=XLSX.utils.book_new();ws['!cols']=[...Array(12)].map(()=>({wch:16}));XLSX.utils.book_append_sheet(wb,ws,'لیست سفارشات');XLSX.writeFile(wb,'لیست سفارشات '+new Date().toISOString().slice(0,10)+'.xlsx');return}
+window.LV_THR={1:7,2:30,3:10,4:7};
+function jdays(t){const m=String(t||'').match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);if(!m)return null;const a=j2g(+m[1],+m[2],+m[3]),b=jtoday().split('/').map(Number),c=j2g(b[0],b[1],b[2]);const f=v=>Date.UTC(v[0],v[1]-1,v[2]);return Math.round((f(c)-f(a))/864e5)}
+window.LV_F={l:0,q:'',f:''};
+function lvData(){const l=LV_F.l,mt=x=>l===0?x.s:l===5?(x.fm||x.to):x.to;
+return LV_ROWS.filter(x=>x.l===l&&(!LV_F.f||x.fac===LV_F.f)&&(!LV_F.q||(x.c||'').toLowerCase().includes(LV_F.q.toLowerCase()))).map(x=>{const mm=mt(x),dd=l>=1&&l<=4?jdays(x.sd||(x.l===1?x.dt:'')):null,thr=LV_THR[l];const infl=(l>=1?mm:x.to||0);const cv=x.avg>0?(x.s+(l>=1?infl:0))/x.avg:null;return {...x,mm,dd,thr,cv,warn:dd!=null&&thr?(dd>thr?2:dd>thr*.7?1:0):0}}).sort((a,b)=>b.mm-a.mm)}
+function lvBody(){const l=LV_F.l,L=lvData(),st=LV_ST.find(q=>q[1]===l);
+const grp=k=>{const a=L.filter(x=>x.fac===k);return {n:a.length,m:a.reduce((u,x)=>u+x.mm,0),v:a.reduce((u,x)=>u+x.mm*(x.p||0),0)}},P=grp('paya'),D=grp('delvan'),T={n:P.n+D.n,m:P.m+D.m,v:P.v+D.v};
+const fr=(n,g)=>`<tr><td><b>${n}</b></td><td class="n">${fa(g.n)}</td><td class="n">${fm(g.m)}</td><td class="n">${fm(Math.round(g.v/1e7))}</td></tr>`;
+const bad=L.filter(x=>x.warn===2).length;
+const col=x=>x.warn===2?'background:#fde2e0':x.warn===1?'background:#fff4d6':'';
+const dcell=x=>x.dd==null?'—':`<b style="color:${x.warn===2?'#c0392b':x.warn===1?'#b9770e':'#334155'}">${fa(x.dd)} روز</b>${x.thr?`<div class="note" style="margin:0;font-size:9px">حد ${fa(x.thr)}</div>`:''}`;
+const dif=x=>l===5&&x.to?(x.to-x.mm===0?'—':(x.to-x.mm>0?'<span style="color:#c0392b">'+fm(x.to-x.mm)+' کمتر</span>':'<span style="color:#1e8449">'+fm(x.mm-x.to)+' بیشتر</span>')):'—';
+return `<div class="wrap"><table class="bt" style="font-size:12px;margin:8px 0"><tr><th>کارخانه</th><th class="n">تعداد کد</th><th class="n">متر</th><th class="n">ارزش (م.ت)</th></tr>${fr('پایا',P)}${fr('دلوان',D)}${fr('جمع',T)}</table></div>${bad?`<div style="background:#fde2e0;color:#c0392b;border-radius:10px;padding:8px;margin-bottom:8px;font-size:12px">⚠ ${fa(bad)} کد بیش از حد مجاز در این مرحله مانده‌اند</div>`:''}
+<div class="wrap"><table class="bt lv_t" style="font-size:11px"><tr><th>کد</th><th>کارخانه</th><th class="n">متر</th><th class="n">ارزش (م.ت)</th>${l>=1&&l<=4?'<th>مدت در مرحله</th>':''}<th class="n" title="موجودی + در جریان سفارش، تقسیم بر میانگین فروش ماهانه">پوشش (ماه)</th>${l===5?'<th>اختلاف با سفارش</th>':''}<th>تاریخ ثبت</th></tr>${L.map(x=>`<tr style="${col(x)}"><td dir="ltr" style="text-align:right;font-size:11px"><b>${esc(x.c)}</b></td><td>${x.fac==='paya'?'پایا':'دلوان'}</td><td class="n">${fm(x.mm)}</td><td class="n">${fm(Math.round(x.mm*(x.p||0)/1e7))}</td>${l>=1&&l<=4?'<td>'+dcell(x)+'</td>':''}<td class="n">${x.cv==null?'—':fa(Math.round(x.cv*10)/10)}</td>${l===5?'<td>'+dif(x)+'</td>':''}<td dir="ltr" style="font-size:11px">${esc(x.dt||'')}</td></tr>`).join('')||'<tr><td colspan=8 class="note">کدی در این مرحله نیست</td></tr>'}</table></div>`}
+function lvOpen(l){LV_F={l,q:'',f:''};const st=LV_ST.find(q=>q[1]===l);const old=document.getElementById('lv_modal');if(old)old.remove();
+const d=document.createElement('div');d.id='lv_modal';d.style.cssText='position:fixed;inset:0;background:#0007;z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+const th=LV_THR[l];
+d.innerHTML=`<div dir="rtl" style="background:#fff;width:100%;max-width:680px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:16px;color:${st[2]}">${st[0]}</b><span><button class="btn sec" id="lv_xl" style="height:32px;padding:0 12px;margin-left:6px">⬇ اکسل</button><button class="btn sec" id="lv_x" style="height:32px;padding:0 12px">بستن</button></span></div><div class="note">${l===0?'متراژ = موجودی فعلی انبار':l===5?'متراژ = متراژ موجود در انبار کارخانه':'متراژ = متراژ سفارش'} · ارزش تقریبی = متر × قیمت فروش (میلیون تومان؛ برآورد، نه قیمت خرید)${th?' · هشدار: بیش از '+fa(th)+' روز ماندن در این مرحله (زرد از ۷۰٪ حد)':''}. پوشش = (موجودی + متراژ در جریان) ÷ میانگین فروش ماهانه.</div>
+<div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin:8px 0"><input id="lv_q" placeholder="جستجوی کد…" dir="ltr" style="box-sizing:border-box;padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;font-size:16px;min-width:0"><select id="lv_f" style="padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;font-size:16px"><option value="">هر دو کارخانه</option><option value="paya">پایا</option><option value="delvan">دلوان</option></select></div><div id="lv_b">${lvBody()}</div></div>`;
+document.body.appendChild(d);
+const rf=()=>{document.getElementById('lv_b').innerHTML=lvBody()};
+d.onclick=ev=>{if(ev.target===d||ev.target.id==='lv_x')d.remove()};
+document.getElementById('lv_q').oninput=e=>{LV_F.q=e.target.value.trim();rf()};
+document.getElementById('lv_f').onchange=e=>{LV_F.f=e.target.value;rf()};
+document.getElementById('lv_xl').onclick=()=>{const L=lvData(),h=['کد','کارخانه','متر','ارزش (میلیون تومان)','روز در مرحله','پوشش (ماه)','تاریخ ثبت'];const a=[h].concat(L.map(x=>[x.c,x.fac==='paya'?'پایا':'دلوان',Math.round(x.mm),Math.round(x.mm*(x.p||0)/1e7),x.dd==null?'':x.dd,x.cv==null?'':Math.round(x.cv*10)/10,x.dt||'']));const ws=XLSX.utils.aoa_to_sheet(a),wb=XLSX.utils.book_new();ws['!cols']=h.map(()=>({wch:16}));XLSX.utils.book_append_sheet(wb,ws,st[0].slice(0,28));XLSX.writeFile(wb,'مرحله '+st[0]+' '+new Date().toISOString().slice(0,10)+'.xlsx')}}
+document.addEventListener('click',e=>{const ch=e.target.closest('.lv_chip');if(ch&&window.LV_ROWS){lvOpen(+ch.dataset.l);return}
+
+const x=e.target.closest('.dl_xls');if(x){const t=x.closest('[data-cap]').querySelector('table'),ws=XLSX.utils.table_to_sheet(t,{raw:false}),wb=XLSX.utils.book_new();ws['!cols']=[...Array(12)].map(()=>({wch:16}));XLSX.utils.book_append_sheet(wb,ws,'لیست سفارشات');XLSX.writeFile(wb,'لیست سفارشات '+new Date().toISOString().slice(0,10)+'.xlsx');return}
 const b=e.target.closest('.dl_img');if(!b)return;const el=b.closest('[data-cap]');if(el)capImg(el,b)});
 function listView(){
   const O=getOrd(),FN={paya:'پایا',delvan:'دلوان'};
   if(!Array.isArray(O.tr))O.tr=[];
   const rows=[].concat(stkRows('paya'),stkRows('delvan')).map(x=>{
-    const t=O.tr.filter(r=>r.c===x.c&&r.g===x.g).pop();
+    const fk=x.g&&/DELVAN/i.test(x.g)?'delvan':'paya',t=O.tr.filter(r=>r.c===x.c&&r.g===fk).pop();
     const l=t?trLvl(t):0;
-    return {...x,fac:x.g&&/DELVAN/i.test(x.g)?'delvan':'paya',l,dt:t&&t.dt||'',fm:t&&t.fm||0,tr:!!t};
+    return {...x,fac:x.g&&/DELVAN/i.test(x.g)?'delvan':'paya',l,dt:t&&t.dt||'',sd:t&&t.sd&&t.sd[l]||'',fm:t&&t.fm||0,to:t&&+t.ord||0,tr:!!t};
   });
   const ST=[['ثبت نشده',0,'#6b7280'],...TSH.map((n,i)=>[n,i+1,['#b9770e','#2563eb','#7c3aed','#0a8f5b','#1e8449'][i]])];
-  const cnt=l=>rows.filter(x=>x.l===l).length;
-  const chips=ST.map(([n,l,c])=>`<div style="border:1px solid #dfe7f5;border-radius:12px;padding:8px 10px;text-align:center;border-top:3px solid ${c}"><div class="note">${n}</div><b>${fa(cnt(l))}</b></div>`).join('');
+  window.LV_ROWS=rows;window.LV_ST=ST;const cnt=l=>rows.filter(x=>x.l===l).length;
+  const fmx=[1,2,3,4,5].map(k=>{const a=rows.filter(x=>x.l===k);return {k,n:a.length,m:a.reduce((u,x)=>u+(k===5?(x.fm||x.to):x.to),0),v:a.reduce((u,x)=>u+(k===5?(x.fm||x.to):x.to)*(x.p||0),0),w:a.filter(x=>{const d=jdays(x.sd||(x.l===1?x.dt:'')),h=LV_THR[k];return h&&d!=null&&d>h}).length}}),fmax=Math.max(1,...fmx.map(q=>q.m)),inf=fmx.slice(0,4).reduce((u,q)=>({m:u.m+q.m,v:u.v+q.v,n:u.n+q.n}),{m:0,v:0,n:0}),allw=fmx.reduce((u,q)=>u+q.w,0);
+  const funnel=`<div style="margin:0 0 12px;padding:12px;border:1px solid #dfe7f5;border-radius:14px"><div style="font-weight:700;margin-bottom:6px">قیف تولید (متراژ هر مرحله)</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px"><div style="background:#f1f5fb;border-radius:10px;padding:8px;text-align:center"><div class="note" style="margin:0">در جریان تولید (مرحله ۱ تا ۴)</div><b>${fm(inf.m)} متر</b></div><div style="background:#f1f5fb;border-radius:10px;padding:8px;text-align:center"><div class="note" style="margin:0">ارزش تقریبی (م.ت)</div><b>${fm(Math.round(inf.v/1e7))}</b></div><div style="background:${allw?'#fde2e0':'#e6f6ec'};border-radius:10px;padding:8px;text-align:center"><div class="note" style="margin:0">کد گیرکرده</div><b>${fa(allw)}</b></div></div>${fmx.map((q,i)=>{const c=ST[i+1][2],w=Math.max(q.m?4:0,Math.round(q.m/fmax*100)),pw=100-12*i;return `<div class="lv_chip" data-l="${q.k}" style="cursor:pointer;margin:0 auto 5px;width:${pw}%;min-width:62%"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px"><span><b>${ST[i+1][0]}</b> · ${fa(q.n)} کد${q.w?` <span style="color:#c0392b">· ⚠ ${fa(q.w)} گیرکرده</span>`:''}</span><span>${fm(q.m)} متر · ${fm(Math.round(q.v/1e7))} م.ت</span></div><div style="background:#eef2f8;border-radius:8px;height:18px;overflow:hidden"><div style="width:${w}%;height:100%;background:${c};border-radius:8px"></div></div></div>`}).join('')}<p class="note" style="margin:6px 0 0">طول میله = متراژ مرحله؛ روی هر مرحله بزنید تا ریز کدها، مدت ماندن و پوشش را ببینید. ارزش = متر × قیمت فروش (برآورد).</p></div>`;
+  const chips=ST.map(([n,l,c])=>`<div class="lv_chip" data-l="${l}" style="cursor:pointer;border:1px solid #dfe7f5;border-radius:12px;padding:8px 10px;text-align:center;border-top:3px solid ${c}"><div class="note">${n}</div><b>${fa(cnt(l))}</b></div>`).join('');
   const sorted=rows.slice().sort((a,b)=>(a.fac>b.fac?1:a.fac<b.fac?-1:0)||(a.c||'').localeCompare(b.c||'','en',{numeric:true}));
   const body=sorted.map(x=>{const st=ST.find(q=>q[1]===x.l);const col=st?st[2]:'#6b7280';
     return `<tr style="${x.tr?'background:#d1f5dd':''}"><td dir="ltr" style="text-align:right;font-size:11px"><b>${esc(x.c)}</b></td><td>${FN[x.fac]}</td><td class="n">${fm(x.s)}</td><td class="n">${x.cover==null?'—':fa(Math.round(x.cover*10)/10)}</td><td class="n">${x.sug>0?fm(x.sug):'—'}</td><td class="n">${x.ord?fm(x.ord):'—'}</td><td style="color:${x.tr?'#14532d':col};font-weight:700">${x.tr?(x.l===3?'تو رنگ زی هست':x.l===5?'تو انبار نشسته'+(x.fm?' ('+fm(x.fm)+' متر)':''):(st?st[0]:'—')):'<span class="note">ثبت نشده</span>'}</td><td dir="ltr" style="text-align:right;font-size:11px">${esc(x.dt||'')}</td></tr>`}).join('');
   return `<div class="seg" style="margin-bottom:12px">${sfBtns()}</div><div data-cap style="padding:14px;background:#fff;border:1px solid #dfe7f5;border-radius:16px"><div style="font-weight:700;margin-bottom:10px">لیست سفارشات (پایا و دلوان)</div><button class="btn sec dl_xls" style="height:34px;padding:0 12px;font-size:12px;border-radius:10px;margin:0 0 10px">⬇ دانلود اکسل</button>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px">${chips}</div>
-  <p class="note">مرحله هر کد از بخش «پیگیری سفارش» خوانده می‌شود. موجودی و پیشنهاد سفارش بر اساس تنظیمات انبار محاسبه شده‌اند.</p>
+  ${funnel}<p class="note">مرحله هر کد از بخش «پیگیری سفارش» خوانده می‌شود. موجودی و پیشنهاد سفارش بر اساس تنظیمات انبار محاسبه شده‌اند.</p>
   <div class="wrap"><table class="bt" style="font-size:12px"><tr><th>کد</th><th>کارخانه</th><th class="n">موجودی (متر)</th><th class="n">پوشش (ماه)</th><th class="n">پیشنهاد سفارش</th><th class="n">سفارش ثبت‌شده</th><th>مرحله</th><th>تاریخ</th></tr>${body}</table></div></div>`}
 function viewStock(){
   if(S.sf===undefined)S.sf='over';
@@ -2480,10 +2509,10 @@ function bindTrack(){
   $('tr_edt').onclick=async()=>{if(!TREDIT){TREDIT=true;draw();return}
     ORDMSG='در حال ذخیره…';draw();await ordSave();
     if(ORDMSG.startsWith('✔')){TREDIT=false}draw()};
-  const ad=$('tr_addb');if(ad)ad.onclick=()=>{const c=$('tr_add').value;if(!c){alert('کد را انتخاب کنید');return}const m=+$('tr_m').value||0;const dv=($('tr_dt')&&$('tr_dt').value.trim())||jtoday();if(!/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(dv)){alert('تاریخ را به صورت yyyy/mm/dd (شمسی) وارد کنید');return}O.tr.push({g:F,c,ord:m,s:1,dt:dv});TRADD=false;ordSave();draw()};
+  const ad=$('tr_addb');if(ad)ad.onclick=()=>{const c=$('tr_add').value;if(!c){alert('کد را انتخاب کنید');return}const m=+$('tr_m').value||0;const dv=($('tr_dt')&&$('tr_dt').value.trim())||jtoday();if(!/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(dv)){alert('تاریخ را به صورت yyyy/mm/dd (شمسی) وارد کنید');return}O.tr.push({g:F,c,ord:m,s:1,dt:dv,sd:{1:dv}});TRADD=false;ordSave();draw()};
   document.querySelectorAll('.tr_ck').forEach(i=>i.onchange=e=>{const r=O.tr[+i.dataset.i],k=+i.dataset.k;
-    if(i.checked){r.s=k+1;if(r.s===5){const v=prompt('چند متر در انبار کارخانه موجود شده؟',r.ord||'');const n=+String(v||'').replace(/[^\d.]/g,'');if(n>0)r.fm=n;else{r.s=4;delete r.fm}}else delete r.fm}
-    else{r.s=k;if(k<5)delete r.fm}
+    if(i.checked){r.s=k+1;r.sd=r.sd||{};r.sd[k+1]=jtoday();if(r.s===5){const v=prompt('چند متر در انبار کارخانه موجود شده؟',r.ord||'');const n=+String(v||'').replace(/[^\d.]/g,'');if(n>0)r.fm=n;else{r.s=4;delete r.fm}}else delete r.fm}
+    else{r.s=k;if(k<5)delete r.fm;if(r.sd)Object.keys(r.sd).forEach(q=>{if(+q>k)delete r.sd[q]})}
     ordSave();draw()});
   document.querySelectorAll('.tr_dte').forEach(i=>i.onchange=()=>{const r=O.tr[+i.dataset.i],v=i.value.trim();if(!/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(v)){alert('تاریخ را به صورت yyyy/mm/dd (شمسی) وارد کنید');draw();return}r.dt=v;ordSave();draw()});
   document.querySelectorAll('.tr_del').forEach(b=>b.onclick=()=>{const r=O.tr[+b.dataset.i];if(!confirm('حذف '+r.c+'؟'))return;O.tr.splice(+b.dataset.i,1);ordSave();draw()});
