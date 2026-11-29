@@ -1560,7 +1560,7 @@ function dsOne(g,o){if(g==='t')return dsOut(dsStair(o.qn));if(g==='y')return dsO
 function dsCard(n){
   const x=(window.DS_ROWS||[]).find(r=>r.k===n);if(!x||!x.disc)return;
   const mo=window.DS_MO,g=S.ds||'p',nx=MONTHS[mo%12],d=getDS(),own=(d.owners||{})[n]||'';
-  const sh=CAL.find(q=>q.name===n);const T=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,',').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+  const sh=CAL.find(q=>q.name===n);const G=/گالری/.test(n)?n:'گالری '+n;const T=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,',').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
   const ms=[];let tot=0;for(let m=1;m<=mo;m++){const v=sh?dsSum(sh,m).qn:0;ms.push(Math.max(0,v));tot+=v}
   const W=1080,H=1500,c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');q.direction='rtl';q.textAlign='center';
   const F='Vazirmatn,Tahoma,sans-serif';
@@ -1570,7 +1570,7 @@ function dsCard(n){
   const wrap=(t,w)=>{const o=[];let l='';t.split(' ').forEach(a=>{const k=l?l+' '+a:a;if(q.measureText(k).width>w&&l){o.push(l);l=a}else l=k});if(l)o.push(l);return o};
   const P=(t,sz,col,b,gap)=>{q.font=(b?'bold ':'')+sz+'px '+F;q.fillStyle=col;wrap(t,W-200).forEach(l=>{q.fillText(l,W/2,y);y+=gap})};
   let y=270;
-  P((own?'جناب آقای '+own+'، مدیر محترم '+n:'مشتری گرامی، '+n)+' | با سلام و احترام',46,'#0f2a52',1,66);
+  P((own?'جناب آقای '+own+'، مدیر محترم '+G:'مشتری گرامی، '+G)+' | با سلام و احترام',46,'#0f2a52',1,66);
   y+=6;P('با سپاس از اعتماد و همراهی شما؛ ریون به‌عنوان تأمین‌کنندهٔ شما، این امتیاز را به‌خاطر خریدهای خوب شما در '+MONTHS[mo-1]+' ماه در نظر گرفته است.',34,'#334155',0,54);
   y+=14;q.fillStyle='#ecfdf5';q.fillRect(110,y,W-220,200);q.fillStyle='#15803d';q.font='34px '+F;q.fillText('تخفیف شما در '+nx+' ماه (روی صورت‌حساب)',W/2,y+58);
   q.font='bold 78px '+F;q.fillText(T(x.disc)+' ریال',W/2,y+150);y+=250;
@@ -1584,8 +1584,17 @@ function dsCard(n){
   P('هر ماه که خرید بیشتری داشته باشید، تخفیف بیشتری روی صورت‌حساب بعدی‌تان می‌نشیند؛ یعنی سودی که مستقیم به جیب شما برمی‌گردد.',32,'#334155',0,52);
   q.fillStyle='#fff';q.font='30px '+F;q.fillText('با تشکر از اعتماد شما — ریون',W/2,H-45);
   const url=c.toDataURL('image/png'),ov=document.createElement('div');
+  const txt=(own?'جناب آقای '+own+'، مدیر محترم '+G:'مشتری گرامی، '+G)+' | با سلام و احترام\n'+
+    'با سپاس از اعتماد و همراهی شما؛ ریون به‌عنوان تأمین‌کنندهٔ شما، این امتیاز را به‌خاطر خریدهای خوب شما در '+MONTHS[mo-1]+' ماه در نظر گرفته است.\n\n'+
+    'تخفیف شما در '+nx+' ماه (روی صورت‌حساب): '+T(x.disc)+' ریال\n\n'+
+    'هر ماه که خرید بیشتری داشته باشید، تخفیف بیشتری روی صورت‌حساب بعدی‌تان می‌نشیند؛ یعنی سودی که مستقیم به جیب شما برمی‌گردد.\n\n'+
+    'با تشکر از اعتماد شما — ریون';
   ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px';
-  ov.innerHTML='<img src="'+url+'" style="max-width:100%;max-height:78vh;border-radius:12px"><div style="display:flex;gap:8px"><button style="padding:10px 20px;border:0;border-radius:8px;font:inherit">بستن</button></div><div style="color:#fff;font-size:12px">در آیفون: روی تصویر نگه دارید و «ذخیره» را بزنید</div>';
+  ov.innerHTML='<img src="'+url+'" style="max-width:100%;max-height:62vh;border-radius:12px"><textarea readonly style="width:100%;max-width:640px;height:150px;border-radius:8px;padding:8px;font:inherit;font-size:13px">'+txt.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="dsCp" style="background:#0f4c9a;color:#fff;padding:10px 16px;border:0;border-radius:8px;font:inherit">📋 کپی متن</button><button id="dsSh" style="background:#15803d;color:#fff;padding:10px 16px;border:0;border-radius:8px;font:inherit">📤 ارسال عکس با متن</button><button id="dsCl" style="padding:10px 16px;border:0;border-radius:8px;font:inherit">بستن</button></div><div id="dsSt" style="color:#fff;font-size:12px">برای ارسال: «ارسال عکس با متن» را بزنید و پیامرسان را انتخاب کنید؛ یا «کپی متن» و سپس عکس را نگه دارید و «کپی» بزنید.</div>';
+  const setSt=m=>ov.querySelector('#dsSt').textContent=m;
+  ov.querySelector('#dsCp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);setSt('✔ متن کپی شد')}catch(e){ov.querySelector('textarea').select();setSt('متن را انتخاب کنید و کپی کنید')}};
+  ov.querySelector('#dsSh').onclick=()=>{c.toBlob(async bl=>{const f=new File([bl],'discount-'+mo+'.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt})}else{await navigator.clipboard.writeText(txt);setSt('این مرورگر ارسال همزمان را ندارد؛ متن کپی شد. عکس را نگه دارید و ذخیره کنید.')}}catch(e){if(e.name!=='AbortError')setSt('ارسال انجام نشد: '+e.message)}},'image/png')};
+  ov.querySelector('#dsCl').onclick=()=>ov.remove();
   ov.onclick=e=>{if(e.target===ov||e.target.tagName==='BUTTON')ov.remove()};document.body.appendChild(ov);
 }
 function bindDisc(){
