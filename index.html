@@ -1557,12 +1557,32 @@ function viewDisc(){
   <div class="wrap" style="overflow-x:auto" id="ds_tbl">${dsTbl(d,g,mo,ed)}</div></div>${pick}`;
 }
 function dsOne(g,o){if(g==='t')return dsOut(dsStair(o.qn));if(g==='y')return dsOut(Math.max(0,o.qn-30)*3e5);if(g==='f')return dsOut(o.n*(dsM(o.n)>10?5:0)/100);const r=dsM(o.n)>50?10:dsM(o.n)>10?5:0;return dsOut(o.n*r/100)}
+function dsProg(g,o,T){
+  const q=Math.max(0,o.qn||0),n=Math.max(0,o.n||0),mt=(g==='t'||g==='y');
+  const val=mt?q:dsM(n),P=v=>fa(Math.round(v*10)/10),fv=v=>mt?P(v)+' متر':P(v)+' میلیون تومان';
+  let lv,nm,rt,disc;
+  if(g==='t'){lv=[30,60,100,300];nm=['پلهٔ ۱ (از ۳۰ متر)','پلهٔ ۲ (از ۶۰ متر)','پلهٔ ۳ (از ۱۰۰ متر)','پلهٔ ۴ (از ۳۰۰ متر)'];rt=[3e5,5e5,7e5,1e6];disc=v=>dsOut(dsStair(v))}
+  else if(g==='y'){lv=[30];nm=['فعال شدن تخفیف (۳۰ متر)'];rt=[3e5];disc=v=>dsOut(Math.max(0,v-30)*3e5)}
+  else if(g==='p'){lv=[10,50];nm=['تخفیف ۵٪','تخفیف ۱۰٪'];rt=[.05,.1];disc=v=>dsOut(v*1e7*(v>50?.1:v>10?.05:0))}
+  else{lv=[10];nm=['تخفیف ۵٪'];rt=[.05];disc=v=>dsOut(v>10?v*1e7*.05:0)}
+  const idx=lv.filter(a=>val>a||(mt&&val>=a)).length,top=idx>=lv.length;
+  const prev=idx?lv[idx-1]:0,next=top?null:lv[idx];
+  const pct=top?1:Math.max(0,Math.min(1,(val-prev)/(next-prev)));
+  const curN=idx?nm[idx-1]:'هنوز به تخفیف نرسیده‌اید';
+  let l1,l2='';
+  if(top){l1='شما در بالاترین پله هستید 🎉';if(mt)l2='هر متر اضافه خرید، '+T(dsOut(rt[rt.length-1]))+' ریال به تخفیف شما اضافه می‌کند.'}
+  else{const left=next-val,dn=disc(next+(mt?.0001:1)),dc=disc(val),
+    l1='فقط '+fv(left)+' دیگر تا «'+nm[idx]+'»';
+    l2=mt?('با رسیدن به آن، تخفیف شما '+T(dn)+' ریال می‌شود و از آن به بعد هر متر اضافه '+T(dsOut(rt[idx]))+' ریال تخفیف می‌دهد.'+(idx&&g==='t'?' (الان هر متر '+T(dsOut(rt[idx-1]))+' ریال)':'')):
+      ('با رسیدن به آن، تخفیف شما به حدود '+T(dn)+' ریال می‌رسد'+(dc>0?' (حدود '+T(dn-dc)+' ریال بیشتر از الان)':'')+'.')}
+  return {nm,idx,top,pct,curN,l1,l2,prevL:prev?fv(prev):'۰',nextL:next==null?'':fv(next)}
+}
 function dsCard(n){
   const x=(window.DS_ROWS||[]).find(r=>r.k===n);if(!x||!x.disc)return;
   const mo=window.DS_MO,g=S.ds||'p',nx=MONTHS[mo%12],d=getDS(),own=(d.owners||{})[n]||'';
   const sh=CAL.find(q=>q.name===n);const G=/گالری/.test(n)?n:'گالری '+n;const T=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,',').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
   const ms=[];let tot=0;for(let m=1;m<=mo;m++){const v=sh?dsSum(sh,m).qn:0;ms.push(Math.max(0,v));tot+=v}
-  const W=1080,H=1500,c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');q.direction='rtl';q.textAlign='center';
+  const W=1080,H=1900,c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');q.direction='rtl';q.textAlign='center';
   const F='Vazirmatn,Tahoma,sans-serif';
   const gr=q.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0f4c9a');gr.addColorStop(1,'#1a6fc4');q.fillStyle=gr;q.fillRect(0,0,W,H);
   q.fillStyle='#fff';q.fillRect(50,190,W-100,H-290);
@@ -1574,6 +1594,14 @@ function dsCard(n){
   y+=6;P('با سپاس از اعتماد و همراهی شما؛ ریون به‌عنوان تأمین‌کنندهٔ شما، این امتیاز را به‌خاطر خریدهای خوب شما در '+MONTHS[mo-1]+' ماه در نظر گرفته است.',34,'#334155',0,54);
   y+=14;q.fillStyle='#ecfdf5';q.fillRect(110,y,W-220,200);q.fillStyle='#15803d';q.font='34px '+F;q.fillText('تخفیف شما در '+nx+' ماه (روی صورت‌حساب)',W/2,y+58);
   q.font='bold 78px '+F;q.fillText(T(x.disc)+' ریال',W/2,y+150);y+=250;
+  const pg=dsProg(g,x.s,T);
+  q.fillStyle='#0f2a52';q.font='bold 36px '+F;q.fillText('جایگاه شما: '+pg.curN,W/2,y);y+=34;
+  {const bx=110,bw2=W-220;q.fillStyle='#e2e8f0';q.fillRect(bx,y,bw2,36);q.fillStyle='#15803d';q.fillRect(bx+bw2*(1-pg.pct),y,bw2*pg.pct,36);
+   q.font='24px '+F;q.fillStyle='#475569';q.fillText(pg.prevL,bx+bw2-40,y+70);if(pg.nextL)q.fillText(pg.nextL,bx+50,y+70);y+=100;
+   const k=pg.nm.length,cw2=bw2/k;pg.nm.forEach((t,i)=>{const px=bx+bw2-(i+.5)*cw2,on=pg.idx>i,nx2=pg.idx===i;q.fillStyle=on?'#dcfce7':'#f1f5f9';q.fillRect(px-cw2/2+6,y,cw2-12,64);
+     if(nx2){q.setLineDash([8,6]);q.strokeStyle='#1a6fc4';q.lineWidth=3;q.strokeRect(px-cw2/2+6,y,cw2-12,64);q.setLineDash([])}
+     q.fillStyle=on?'#15803d':(nx2?'#1a6fc4':'#94a3b8');q.font=(k>2?'20':'26')+'px '+F;q.fillText((on?'✔ ':nx2?'⬅ ':'🔒 ')+t,px,y+40)});y+=100}
+  P(pg.l1,40,'#1a6fc4',1,60);if(pg.l2)P(pg.l2,30,'#334155',0,48);y+=30;
   // chart
   q.fillStyle='#0f2a52';q.font='bold 36px '+F;q.fillText('روند متراژ خرید شما از ابتدای سال (متر)',W/2,y);y+=30;
   const cx=110,cw=W-220,ch=330,mx=Math.max(...ms,1),bw=Math.min(70,cw/ms.length*.6),st=cw/ms.length;
@@ -1587,6 +1615,7 @@ function dsCard(n){
   const txt=(own?'جناب آقای '+own+'، مدیر محترم '+G:'مشتری گرامی، '+G)+' | با سلام و احترام\n'+
     'با سپاس از اعتماد و همراهی شما؛ ریون به‌عنوان تأمین‌کنندهٔ شما، این امتیاز را به‌خاطر خریدهای خوب شما در '+MONTHS[mo-1]+' ماه در نظر گرفته است.\n\n'+
     'تخفیف شما در '+nx+' ماه (روی صورت‌حساب): '+T(x.disc)+' ریال\n\n'+
+    (()=>{const pg=dsProg(g,x.s,T);return 'جایگاه شما: '+pg.curN+'\n'+pg.l1+(pg.l2?'\n'+pg.l2:'')+'\n\n'})()+
     'هر ماه که خرید بیشتری داشته باشید، تخفیف بیشتری روی صورت‌حساب بعدی‌تان می‌نشیند؛ یعنی سودی که مستقیم به جیب شما برمی‌گردد.\n\n'+
     'با تشکر از اعتماد شما — ریون';
   ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px';
