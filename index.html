@@ -2427,6 +2427,7 @@ function listBody(){
   ${funnel}
   ${sorted.length?`<table class="bt" style="font-size:11px;width:100%"><tr><th>کد</th><th>کارخانه</th><th>مرحله</th><th class="n">متر</th><th class="n">روز</th><th>ثبت</th></tr>${body}</table>`:'<p class="note">هنوز کدی در پیگیری سفارش ثبت نشده.</p>'}
   <p class="note" style="margin-top:6px">متر: سفارش‌شده، و برای «تو انبار نشسته» متر موجود در انبار کارخانه. روز = مدت ماندن در مرحله فعلی.</p></div>`}
+function ordStg(x){const fk=x.g&&/DELVAN/i.test(x.g)?'delvan':'paya',t=getOrd().tr.filter(r=>r.c===x.c&&r.g===fk).pop();if(!t)return '<span class="note">—</span>';const l=trLvl(t);if(l===6)return '<span class="note">خارج شده</span>';const txt=l===5?TSH[4]+' ('+fm(trRem(t))+' متر)':TSH[Math.max(0,l-1)];const col=['#b9770e','#2563eb','#7c3aed','#0a8f5b','#1e8449'][Math.max(0,Math.min(4,l-1))];return `<span style="color:${col};font-weight:700;font-size:11px;white-space:nowrap">${txt}</span>`}
 function viewStock(){
   if(S.sf===undefined)S.sf='over';
   if(S.sf==='over')return overView();
@@ -2475,8 +2476,8 @@ function viewStock(){
    ${tabsHtml(O)}
      <span class="note">${esc(ORDMSG)}</span>
   </div>
-  <div class="wrap"><table class="bt"><tr><th>#</th><th>کد</th><th>گروه</th><th class="n">موجودی (متر)</th><th class="n">طاقه</th>${SMON.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">جمع ${fa(NM)} ماه</th><th class="n">مردودی</th><th class="n">فروش ماهانه</th><th class="n">پوشش (ماه)</th><th>وضعیت</th><th class="n">پیشنهاد</th><th class="n">سفارش (متر)</th></tr>
-  ${R.map((x,i)=>`<tr><td>${fa(i+1)}</td><td dir="ltr" style="text-align:right">${esc(x.c)}</td><td>${esc(x.g)}</td><td class="n"><b>${fm(x.s)}</b></td><td class="n">${fa(x.r)}</td>${x.m.map(v=>`<td class="n">${v?fm(v):'-'}</td>`).join('')}<td class="n"><b>${fm(x.m.reduce((a,b)=>a+b,0))}</b></td><td class="n">${(x.rt||[]).some(v=>v)?fm(x.rt.reduce((a,b)=>a+b,0)):'-'}</td><td class="n">${fm(x.avg)}</td><td class="n">${x.cover==null?'-':fm(x.cover)}</td><td>${stat(x)}</td><td class="n">${x.sug?fm(x.sug):'-'}</td><td class="n"><input class="o_in" data-c="${esc(x.c)}" type="number" min="0" step="10" value="${x.ord||''}" style="width:90px"></td></tr>`).join('')||'<tr><td colspan="20" class="note">موردی نیست.</td></tr>'}
+  <div class="wrap"><table class="bt"><tr><th>#</th><th>کد</th><th>گروه</th><th class="n">موجودی (متر)</th><th class="n">طاقه</th>${SMON.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">جمع ${fa(NM)} ماه</th><th class="n">مردودی</th><th class="n">فروش ماهانه</th><th class="n">پوشش (ماه)</th><th>وضعیت</th><th>پیگیری سفارش</th><th class="n">پیشنهاد</th><th class="n">سفارش (متر)</th></tr>
+  ${R.map((x,i)=>`<tr><td>${fa(i+1)}</td><td dir="ltr" style="text-align:right">${esc(x.c)}</td><td>${esc(x.g)}</td><td class="n"><b>${fm(x.s)}</b></td><td class="n">${fa(x.r)}</td>${x.m.map(v=>`<td class="n">${v?fm(v):'-'}</td>`).join('')}<td class="n"><b>${fm(x.m.reduce((a,b)=>a+b,0))}</b></td><td class="n">${(x.rt||[]).some(v=>v)?fm(x.rt.reduce((a,b)=>a+b,0)):'-'}</td><td class="n">${fm(x.avg)}</td><td class="n">${x.cover==null?'-':fm(x.cover)}</td><td>${stat(x)}</td><td>${ordStg(x)}</td><td class="n">${x.sug?fm(x.sug):'-'}</td><td class="n"><input class="o_in" data-c="${esc(x.c)}" type="number" min="0" step="10" value="${x.ord||''}" style="width:90px"></td></tr>`).join('')||'<tr><td colspan="20" class="note">موردی نیست.</td></tr>'}
   </table></div>${filt}${kpi}${fsum}${whFac(S.sf)}</div>`;
 }
 const TSTG=[['ord','ثبت سفارش'],['bafat','بافت'],['rang','رنگ‌ریزی'],['taq','تاق‌پیچی'],['anbar','در انبار کارخانه']];
