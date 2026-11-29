@@ -1571,7 +1571,7 @@ function dsProg(g,o,T){
   const curN=idx?nm[idx-1]:'هنوز به تخفیف نرسیده‌اید';
   let l1,l2='';
   if(top){l1='شما در بالاترین پله هستید 🎉';if(mt)l2='هر متر اضافه خرید، '+T(dsOut(rt[rt.length-1]))+' ریال به تخفیف شما اضافه می‌کند.'}
-  else{const left=next-val,dn=disc(next+(mt?.0001:1)),dc=disc(val),
+  else{const left=next-val,dn=disc(next+(mt?.0001:1)),dc=disc(val);
     l1='فقط '+fv(left)+' دیگر تا «'+nm[idx]+'»';
     l2=mt?('با رسیدن به آن، تخفیف شما '+T(dn)+' ریال می‌شود و از آن به بعد هر متر اضافه '+T(dsOut(rt[idx]))+' ریال تخفیف می‌دهد.'+(idx&&g==='t'?' (الان هر متر '+T(dsOut(rt[idx-1]))+' ریال)':'')):
       ('با رسیدن به آن، تخفیف شما به حدود '+T(dn)+' ریال می‌رسد'+(dc>0?' (حدود '+T(dn-dc)+' ریال بیشتر از الان)':'')+'.')}
