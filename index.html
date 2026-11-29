@@ -1908,14 +1908,14 @@ function facHTML(all,mx){
   const leg='<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px">'+T.map(t=>`<span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${t.c};margin-left:5px"></i>${t.n}</span>`).join('')+'</div>';
   const mxv=Math.max(...Array.from({length:mx},(_,i)=>T.reduce((x,t)=>x+t.mo[i+1],0)),1);
   const cols=Array.from({length:mx},(_,i)=>{const m=i+1;const tm=T.reduce((x,t)=>x+t.mo[m],0);
-    return `<div style="flex:1;min-width:34px;text-align:center"><div style="height:150px;display:flex;flex-direction:column-reverse;align-items:center"><div style="width:70%;display:flex;flex-direction:column-reverse;height:${tm/mxv*100}%">${T.map(t=>`<div title="${t.n}: ${fm(t.mo[m])}" style="background:${t.c};height:${tm?t.mo[m]/tm*100:0}%"></div>`).join('')}</div></div><div style="font-size:11px">${MONTHS[i].slice(0,4)}</div><div style="font-size:10px;color:#667">${fm(tm)}</div></div>`}).join('');
+    return `<div style="flex:0 0 46px;width:46px;text-align:center"><div style="font-size:10px;color:#334;white-space:nowrap;height:16px;direction:ltr">${tm?fa(Math.round(tm)):'—'}</div><div style="height:150px;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start"><div style="width:64%;display:flex;flex-direction:column-reverse;height:${tm/mxv*100}%;border-radius:4px 4px 0 0;overflow:hidden">${T.map(t=>`<div title="${t.n}: ${fm(t.mo[m])}" style="background:${t.c};height:${tm?t.mo[m]/tm*100:0}%"></div>`).join('')}</div></div><div style="font-size:11px;white-space:nowrap;margin-top:4px;border-top:1px solid #e5e7eb;padding-top:3px">${MONTHS[i].slice(0,4)}</div></div>`}).join('');
   const rows=T.map(t=>{const last=t.mo[mx],prev=mx>1?t.mo[mx-1]:0;const ch=prev?Math.round((last-prev)/prev*100):null;
     return `<tr><td><b style="color:${t.c}">${t.n}</b></td><td class="n">${fm(t.q)}</td><td class="n">${pc(t.q)}٪</td><td class="n">${fa(t.nc)}</td><td class="n">${fm(t.nc?t.q/t.nc:0)}</td><td class="n">${fa(t.cu)}</td><td class="n">${fm(t.q/mx)}</td><td class="n">${ch===null?'—':fa(ch)+'٪'}</td></tr>`}).join('');
   const sub={};T[2].l.forEach(o=>{const g=o.g||'بدون گروه';sub[g]=(sub[g]||0)+o.q});
   const subH=Object.entries(sub).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<tr><td>${esc(g)}</td><td class="n">${fm(v)}</td><td class="n">${fa(Math.round(v/(T[2].q||1)*1000)/10)}٪ از خارج‌شده</td><td class="n">${pc(v)}٪ از کل</td></tr>`).join('');
   const best=[...T].filter(t=>t.nc).sort((a,b)=>b.q/b.nc-a.q/a.nc)[0];
   return `<div class="box"><h2>سهم هر کارخانه از کل فروش</h2><p class="note">کل فروش حسابداری: ${fm(tot)} متر. RION نام شرکت است؛ پایا و دلوان دو کارخانه‌اند که کدهایشان در بوک فعال است (گروه فروش دارای RION). «خارج از بوک» = کدهایی که RION ندارند: از بوک خارج شده یا در آلبوم نیامده‌اند.</p>${bar}${leg}</div>
-  <div class="box"><h2>فروش ماهانه به تفکیک کارخانه</h2><div style="display:flex;gap:4px;align-items:flex-end;direction:rtl;margin-top:8px">${cols}</div></div>
+  <div class="box"><h2>فروش ماهانه به تفکیک کارخانه</h2><div style="display:flex;gap:6px;align-items:flex-end;direction:rtl;margin-top:8px;overflow-x:auto;padding-bottom:4px">${cols}</div></div>
   <div class="box"><h2>مقایسه</h2><div class="wrap"><table><tr><th>کارخانه</th><th class="n">متر</th><th class="n">سهم</th><th class="n">تعداد کد</th><th class="n">متر به‌ازای هر کد</th><th class="n">مشتری</th><th class="n">میانگین ماهانه</th><th class="n">تغییر آخرین ماه</th></tr>${rows}</table></div>
   ${best?`<p class="note">کارآمدترین (فروش به‌ازای هر کد): <b>${best.n}</b>. اگر کارخانه‌ای سهم کد بالا ولی فروش به‌ازای هر کد پایین دارد، کدهایش پراکنده‌اند.</p>`:''}</div>
   <div class="box"><h2>ریز کدهای خارج از بوک</h2><div class="wrap"><table>${subH}</table></div></div>`;
@@ -2330,7 +2330,7 @@ function overView(){
   const srt=l=>l.slice().sort((a,b)=>(a.cover==null)-(b.cover==null)||(a.cover||0)-(b.cover||0));
   const allT=l=>`<table class="bt" style="font-size:12px"><tr><th>کد</th><th>موجودی</th><th>فروش/ماه</th><th>پوشش</th><th>وضعیت</th></tr>${l.map(x=>{const st=ST(x),o=ordered.has(x.c);return `<tr>${cd(x)}<td class="n">${fm(x.s)}</td><td class="n">${fm(Math.round(x.avg))}</td><td class="n">${cv(x)}</td><td style="color:${st[1]}"><b>${st[0]}</b>${o?' · در جریان':x.sug>0?' · سفارش '+fm(x.sug)+' م':''}</td></tr>`}).join('')}</table>`;
   const allCard=`<div class="box" style="margin:10px 0"><h3>وضعیت همهٔ کدهای آلبوم (${fa(by.paya.length+by.delvan.length)} کد)</h3><p class="note">مرتب از کمترین پوشش. «سفارش» یعنی متراژ پیشنهادی تا رسیدن به هدف پوشش.</p><div class="ak-g" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start"><div><b>پایا (${fa(by.paya.length)})</b><div class="wrap">${allT(srt(by.paya))}</div></div><div><b>دلوان (${fa(by.delvan.length)})</b><div class="wrap">${allT(srt(by.delvan))}</div></div></div></div>`;
-  return `<div class="box" data-cap><h2>${sfTitle()}</h2><div class="seg sfs">${sfBtns()}</div>
+  return `<div class="box" data-cap><h2>${sfTitle()}</h2><div class="seg sfs">${sfBtns()}</div>${listBody()}
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">${kp('موجودی کل',fm(T.s)+' متر')}${kp('ارزش موجودی',mt(T.v)+' م.ت')}${kp('تعداد کد (آلبوم)',fa(by.paya.length+by.delvan.length))}${kp('طاقه (≥۱ متر)',fa(T.r))}</div>
   ${whOver()}
   ${allCard}
@@ -2350,7 +2350,7 @@ function overView(){
 }
 function trackView(O){return `<div class="box" data-cap><h2>${sfTitle()}</h2><div class="seg sfs">${sfBtns()}</div>${tabsHtml(O)}${trackHtml(O)}</div>`}
 function sfTitle(){const f=SFAC.find(f=>f[0]===S.sf);if(f)return f[1]+' ('+fa(STK.filter(x=>f[2](x.g||'')).length)+' کد)';return S.sf==='list'?'لیست سفارشات':S.sf==='over'||S.sf===undefined?'نمای کلی':'انبار و سفارش'}
-function sfBtns(){return `<button class="${S.sf==='over'?'on':''}" data-sf="over">نمای کلی</button><button class="${S.sf==='list'?'on':''}" data-sf="list">لیست سفارشات</button>`+SFAC.map(f=>`<button class="${S.sf===f[0]?'on':''}" data-sf="${f[0]}">${f[1]} (${fa(STK.filter(x=>f[2](x.g||'')).length)})</button>`).join('')}
+function sfBtns(){return `<button class="${S.sf==='over'?'on':''}" data-sf="over">نمای کلی</button>`+SFAC.map(f=>`<button class="${S.sf===f[0]?'on':''}" data-sf="${f[0]}">${f[1]} (${fa(STK.filter(x=>f[2](x.g||'')).length)})</button>`).join('')}
 function capImg(el,btn){
   const old=btn.textContent;btn.textContent='در حال ساخت…';
   const clone=el.cloneNode(true),src=[el,...el.querySelectorAll('*')],dst=[clone,...clone.querySelectorAll('*')];
@@ -2398,7 +2398,7 @@ document.addEventListener('click',e=>{const ch=e.target.closest('.lv_chip');if(c
 
 const x=e.target.closest('.dl_xls');if(x){const t=x.closest('[data-cap]').querySelector('table'),ws=XLSX.utils.table_to_sheet(t,{raw:false}),wb=XLSX.utils.book_new();ws['!cols']=[...Array(12)].map(()=>({wch:16}));XLSX.utils.book_append_sheet(wb,ws,'لیست سفارشات');XLSX.writeFile(wb,'لیست سفارشات '+new Date().toISOString().slice(0,10)+'.xlsx');return}
 });
-function listView(){
+function listBody(){
   const O=getOrd(),FN={paya:'پایا',delvan:'دلوان'};
   if(!Array.isArray(O.tr))O.tr=[];
   const rows=[].concat(stkRows('paya'),stkRows('delvan')).map(x=>{
@@ -2424,7 +2424,7 @@ function listView(){
   const body=sorted.map(x=>{const st=ST.find(q=>q[1]===x.l),col=st?st[2]:'#6b7280',d=jdays(x.sd||(x.l===1?x.dt:'')),h=LV_THR[x.l],w=h&&d!=null&&d>h;
     const mm=x.l===5?(x.fm||x.to):x.to;
     return `<tr><td dir="ltr" style="text-align:right;font-size:11px;white-space:nowrap"><b>${esc(x.c)}</b></td><td>${FN[x.fac][0]==='پ'?'پایا':'دلوان'}</td><td><span style="display:inline-block;padding:2px 8px;border-radius:10px;background:${bg[x.l]||'#eee'};color:${col};font-weight:700;font-size:11px;white-space:nowrap">${x.l===5?'تو انبار نشسته':x.l===3?'رنگ‌ریزی':(st?st[0]:'—')}</span></td><td class="n"><b>${mm?fm(mm):'—'}</b></td><td class="n" style="${w?'color:#c0392b;font-weight:700':''}">${d==null||x.l===5?'—':fa(d)+(w?' ⚠':'')}</td><td dir="ltr" style="text-align:right;font-size:10px;color:#64748b">${esc((x.dt||'').slice(2))}</td></tr>`}).join('');
-  return `<div class="seg sfs" style="margin-bottom:12px">${sfBtns()}</div><div data-cap style="padding:12px;background:#fff;border:1px solid #dfe7f5;border-radius:16px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-weight:800">لیست سفارشات (${fa(sorted.length)} کد)</div><button class="btn sec dl_xls" style="height:32px;padding:0 10px;font-size:11px;border-radius:10px;margin:0">⬇ اکسل</button></div>
+  return `<div data-cap style="padding:12px;background:#fff;border:1px solid #dfe7f5;border-radius:16px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-weight:800">لیست سفارشات (${fa(sorted.length)} کد)</div><button class="btn sec dl_xls" style="height:32px;padding:0 10px;font-size:11px;border-radius:10px;margin:0">⬇ اکسل</button></div>
   <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:12px">${chips}</div>
   ${funnel}
   ${sorted.length?`<table class="bt" style="font-size:11px;width:100%"><tr><th>کد</th><th>کارخانه</th><th>مرحله</th><th class="n">متر</th><th class="n">روز</th><th>ثبت</th></tr>${body}</table>`:'<p class="note">هنوز کدی در پیگیری سفارش ثبت نشده.</p>'}
@@ -2432,7 +2432,6 @@ function listView(){
 function viewStock(){
   if(S.sf===undefined)S.sf='over';
   if(S.sf==='over')return overView();
-  if(S.sf==='list')return listView();
   const O=getOrd();if(!Array.isArray(O.tr))O.tr=[];const q=(S.stq||'').trim().toLowerCase();
   if(O.f==='track')return trackView(O);
   let R=stkRows();
