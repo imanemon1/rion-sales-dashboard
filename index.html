@@ -1560,7 +1560,7 @@ function dsOne(g,o){if(g==='t')return dsOut(dsStair(o.qn));if(g==='y')return dsO
 function dsCard(n){
   const x=(window.DS_ROWS||[]).find(r=>r.k===n);if(!x||!x.disc)return;
   const mo=window.DS_MO,g=S.ds||'p',nx=MONTHS[mo%12],d=getDS(),own=(d.owners||{})[n]||'';
-  const sh=CAL.find(q=>q.name===n);const T=v=>fa(Math.round(v/10));
+  const sh=CAL.find(q=>q.name===n);const T=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,',').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
   const ms=[];let tot=0;for(let m=1;m<=mo;m++){const v=sh?dsSum(sh,m).qn:0;ms.push(Math.max(0,v));tot+=v}
   const W=1080,H=1500,c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');q.direction='rtl';q.textAlign='center';
   const F='Vazirmatn,Tahoma,sans-serif';
@@ -1573,7 +1573,7 @@ function dsCard(n){
   P((own?'جناب آقای '+own+'، مدیر محترم '+n:'مشتری گرامی، '+n)+' | با سلام و احترام',46,'#0f2a52',1,66);
   y+=6;P('با سپاس از اعتماد و همراهی شما؛ ریون به‌عنوان تأمین‌کنندهٔ شما، این امتیاز را به‌خاطر خریدهای خوب شما در '+MONTHS[mo-1]+' ماه در نظر گرفته است.',34,'#334155',0,54);
   y+=14;q.fillStyle='#ecfdf5';q.fillRect(110,y,W-220,200);q.fillStyle='#15803d';q.font='34px '+F;q.fillText('تخفیف شما در '+nx+' ماه (روی صورت‌حساب)',W/2,y+58);
-  q.font='bold 78px '+F;q.fillText(T(x.disc)+' تومان',W/2,y+150);y+=250;
+  q.font='bold 78px '+F;q.fillText(T(x.disc)+' ریال',W/2,y+150);y+=250;
   // chart
   q.fillStyle='#0f2a52';q.font='bold 36px '+F;q.fillText('روند متراژ خرید شما از ابتدای سال (متر)',W/2,y);y+=30;
   const cx=110,cw=W-220,ch=330,mx=Math.max(...ms,1),bw=Math.min(70,cw/ms.length*.6),st=cw/ms.length;
@@ -1581,12 +1581,11 @@ function dsCard(n){
   ms.forEach((v,i)=>{const px=cx+cw-(i+.5)*st,h=v/mx*(ch-60);q.fillStyle=i===mo-1?'#15803d':(v>0?'#60a5fa':'#e2e8f0');q.fillRect(px-bw/2,y+ch-h,bw,h);
     q.fillStyle='#475569';q.font='22px '+F;q.fillText(MONTHS[i],px,y+ch+30);if(v>0){q.fillStyle='#0f2a52';q.font='bold 20px '+F;q.fillText(fa(Math.round(v*10)/10),px,y+ch-h-8)}});
   y+=ch+80;
-  P('هر ماه که خرید بیشتری داشته باشید، تخفیف بیشتری روی صورت‌حساب بعدی‌تان می‌نشیند؛ یعنی سودی که مستقیم به جیب شما برمی‌گردد. با تنوع بیشتر و موجود نگه‌داشتن طرح‌های پرفروش، هم مشتری بیشتری می‌گیرید و هم تخفیف بزرگ‌تری.',32,'#334155',0,52);
-  y+=10;P('ماه بعد را رکورد تخفیف خودتان کنید 🌟',38,'#15803d',1,60);
+  P('هر ماه که خرید بیشتری داشته باشید، تخفیف بیشتری روی صورت‌حساب بعدی‌تان می‌نشیند؛ یعنی سودی که مستقیم به جیب شما برمی‌گردد.',32,'#334155',0,52);
   q.fillStyle='#fff';q.font='30px '+F;q.fillText('با تشکر از اعتماد شما — ریون',W/2,H-45);
   const url=c.toDataURL('image/png'),ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px';
-  ov.innerHTML='<img src="'+url+'" style="max-width:100%;max-height:78vh;border-radius:12px"><div style="display:flex;gap:8px"><a download="discount-'+mo+'.png" href="'+url+'" style="background:#15803d;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none">⬇ دانلود تصویر</a><button style="padding:10px 20px;border:0;border-radius:8px;font:inherit">بستن</button></div><div style="color:#fff;font-size:12px">در آیفون: روی تصویر نگه دارید و «ذخیره» را بزنید</div>';
+  ov.innerHTML='<img src="'+url+'" style="max-width:100%;max-height:78vh;border-radius:12px"><div style="display:flex;gap:8px"><button style="padding:10px 20px;border:0;border-radius:8px;font:inherit">بستن</button></div><div style="color:#fff;font-size:12px">در آیفون: روی تصویر نگه دارید و «ذخیره» را بزنید</div>';
   ov.onclick=e=>{if(e.target===ov||e.target.tagName==='BUTTON')ov.remove()};document.body.appendChild(ov);
 }
 function bindDisc(){
