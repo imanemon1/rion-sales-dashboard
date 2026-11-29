@@ -1519,7 +1519,7 @@ function dsTbl(d,g,mo,ed){
   ${rows.map(x=>{const dl=ed?`<td style="${td}"><input class="ds_own" data-n="${esc(x.k)}" value="${esc((d.owners||{})[x.k]||'')}" placeholder="نام مالک" style="width:130px;padding:5px 8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;margin-left:8px"><input type="checkbox" class="ds_mv" data-n="${esc(x.k)}" ${DSSEL.has(x.k)?'checked':''} title="انتخاب برای جابجایی" style="margin-left:8px"><button class="ds_x" data-n="${esc(x.k)}" style="border:0;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit">حذف</button></td>`:'';
     if(x.miss)return `<tr><td style="${td}">${esc(x.k)}</td><td style="${td}" colspan="${DS_COLS[g].length+2}">در لیست پیدا نشد</td>${dl}</tr>`;
     const o=x.s;const cells=`<td style="${td}" class="n">${fa(Math.round(o.a))}</td><td style="${td}" class="n">${fa(Math.round(o.r))}</td><td style="${td}" class="n">${fa(Math.round(o.n))}</td><td style="${td}" class="n">${fa(Math.round(o.qn*10)/10)} متر</td><td style="${td}" class="n">${fa(Math.round(x.r*10)/10)}٪</td>`;
-    return `<tr ${!ed&&x.disc>0?`class="ds_row" data-n="${esc(x.k)}" style="cursor:pointer"`:''}><td style="${td}">${esc(x.k)}${!ed&&x.disc>0?' 🖼':''}</td><td style="${td}">${esc(x.sh||'')}</td>${cells}<td style="${td}" class="n"><b>${fa(Math.round(x.disc))}</b></td>${dl}</tr>`}).join('')||`<tr><td style="${td}" colspan="${DS_COLS[g].length+3+(ed?1:0)}">هنوز مغازه‌ای در لیست نیست.</td></tr>`}
+    return `<tr ${!ed&&!x.miss?`class="ds_row" data-n="${esc(x.k)}" style="cursor:pointer"`:''}><td style="${td}">${esc(x.k)}${!ed&&!x.miss?' 🖼':''}</td><td style="${td}">${esc(x.sh||'')}</td>${cells}<td style="${td}" class="n"><b>${fa(Math.round(x.disc))}</b></td>${dl}</tr>`}).join('')||`<tr><td style="${td}" colspan="${DS_COLS[g].length+3+(ed?1:0)}">هنوز مغازه‌ای در لیست نیست.</td></tr>`}
   <tr><td style="${td};background:#f8fafc" colspan="${DS_COLS[g].length+2}"><b>جمع تخفیف ${MONTHS[mo-1]}</b></td><td style="${td};background:#f8fafc" class="n"><b>${fa(Math.round(tot))} ریال</b></td>${ed?`<td style="${td};background:#f8fafc"></td>`:''}</tr></table>`;
 }
 function viewDisc(){
@@ -1578,11 +1578,12 @@ function dsProg(g,o,T){
   return {nm,idx,top,pct,curN,l1,l2,prevL:prev?fv(prev):'۰',nextL:next==null?'':fv(next)}
 }
 function dsCard(n){
-  const x=(window.DS_ROWS||[]).find(r=>r.k===n);if(!x||!x.disc)return;
+  const x=(window.DS_ROWS||[]).find(r=>r.k===n);if(!x||x.miss)return;const Z=!(x.disc>0);
   const mo=window.DS_MO,g=S.ds||'p',nx=MONTHS[mo%12],d=getDS(),own=(d.owners||{})[n]||'';
   const sh=CAL.find(q=>q.name===n);const G=/گالری/.test(n)?n:'گالری '+n;const T=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,',').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
   const ms=[];let tot=0;for(let m=1;m<=mo;m++){const v=sh?dsSum(sh,m).qn:0;ms.push(Math.max(0,v));tot+=v}
   const W=1080,H=1900,c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');q.direction='rtl';q.textAlign='center';
+  const IN=Z?'با سپاس از همراهی شما؛ در '+MONTHS[mo-1]+' ماه خرید شما به حد نصاب تخفیف نرسید. خوشحال می‌شویم در ماه‌های آینده هم‌چنان در کنار شما باشیم و این امتیاز را برای شما فعال کنیم.':'با سپاس از اعتماد و همراهی شما؛ ریون به‌عنوان تأمین‌کنندهٔ شما، این امتیاز را به‌خاطر خریدهای خوب شما در '+MONTHS[mo-1]+' ماه در نظر گرفته است.';
   const F='Vazirmatn,Tahoma,sans-serif';
   const gr=q.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0f4c9a');gr.addColorStop(1,'#1a6fc4');q.fillStyle=gr;q.fillRect(0,0,W,H);
   q.fillStyle='#fff';q.fillRect(50,190,W-100,H-290);
@@ -1591,9 +1592,9 @@ function dsCard(n){
   const P=(t,sz,col,b,gap)=>{q.font=(b?'bold ':'')+sz+'px '+F;q.fillStyle=col;wrap(t,W-200).forEach(l=>{q.fillText(l,W/2,y);y+=gap})};
   let y=270;
   P((own?'جناب آقای '+own+'، مدیر محترم '+G:'مشتری گرامی، '+G)+' | با سلام و احترام',46,'#0f2a52',1,66);
-  y+=6;P('با سپاس از اعتماد و همراهی شما؛ ریون به‌عنوان تأمین‌کنندهٔ شما، این امتیاز را به‌خاطر خریدهای خوب شما در '+MONTHS[mo-1]+' ماه در نظر گرفته است.',34,'#334155',0,54);
-  y+=14;q.fillStyle='#ecfdf5';q.fillRect(110,y,W-220,200);q.fillStyle='#15803d';q.font='34px '+F;q.fillText('تخفیف شما در '+nx+' ماه (روی صورت‌حساب)',W/2,y+58);
-  q.font='bold 78px '+F;q.fillText(T(x.disc)+' ریال',W/2,y+150);y+=250;
+  y+=6;P(IN,34,'#334155',0,54);
+  y+=14;q.fillStyle=Z?'#fff7ed':'#ecfdf5';q.fillRect(110,y,W-220,200);q.fillStyle=Z?'#c2410c':'#15803d';q.font='34px '+F;q.fillText(Z?'تخفیف '+nx+' ماه':'تخفیف شما در '+nx+' ماه (روی صورت‌حساب)',W/2,y+58);
+  q.font='bold '+(Z?'56':'78')+'px '+F;q.fillText(Z?'هنوز فعال نشده':T(x.disc)+' ریال',W/2,y+150);y+=250;
   const pg=dsProg(g,x.s,T);
   q.fillStyle='#0f2a52';q.font='bold 36px '+F;q.fillText('جایگاه شما: '+pg.curN,W/2,y);y+=34;
   {const bx=110,bw2=W-220;q.fillStyle='#e2e8f0';q.fillRect(bx,y,bw2,36);q.fillStyle='#15803d';q.fillRect(bx+bw2*(1-pg.pct),y,bw2*pg.pct,36);
@@ -1609,14 +1610,14 @@ function dsCard(n){
   ms.forEach((v,i)=>{const px=cx+cw-(i+.5)*st,h=v/mx*(ch-60);q.fillStyle=i===mo-1?'#15803d':(v>0?'#60a5fa':'#e2e8f0');q.fillRect(px-bw/2,y+ch-h,bw,h);
     q.fillStyle='#475569';q.font='22px '+F;q.fillText(MONTHS[i],px,y+ch+30);if(v>0){q.fillStyle='#0f2a52';q.font='bold 20px '+F;q.fillText(fa(Math.round(v*10)/10),px,y+ch-h-8)}});
   y+=ch+80;
-  P('هر ماه که خرید بیشتری داشته باشید، تخفیف بیشتری روی صورت‌حساب بعدی‌تان می‌نشیند؛ یعنی سودی که مستقیم به جیب شما برمی‌گردد.',32,'#334155',0,52);
+  P((Z?'با خرید در ماه جاری و رسیدن به پلهٔ بعد، تخفیف روی صورت‌حساب بعدی‌تان فعال می‌شود.':'هر ماه که خرید بیشتری داشته باشید، تخفیف بیشتری روی صورت‌حساب بعدی‌تان می‌نشیند؛ یعنی سودی که مستقیم به جیب شما برمی‌گردد.'),32,'#334155',0,52);
   q.fillStyle='#fff';q.font='30px '+F;q.fillText('با تشکر از اعتماد شما — ریون',W/2,H-45);
   const url=c.toDataURL('image/png'),ov=document.createElement('div');
   const txt=(own?'جناب آقای '+own+'، مدیر محترم '+G:'مشتری گرامی، '+G)+' | با سلام و احترام\n'+
-    'با سپاس از اعتماد و همراهی شما؛ ریون به‌عنوان تأمین‌کنندهٔ شما، این امتیاز را به‌خاطر خریدهای خوب شما در '+MONTHS[mo-1]+' ماه در نظر گرفته است.\n\n'+
-    'تخفیف شما در '+nx+' ماه (روی صورت‌حساب): '+T(x.disc)+' ریال\n\n'+
+    IN+'\n\n'+
+    (Z?'تخفیف '+nx+' ماه: هنوز فعال نشده':'تخفیف شما در '+nx+' ماه (روی صورت‌حساب): '+T(x.disc)+' ریال')+'\n\n'+
     (()=>{const pg=dsProg(g,x.s,T);return 'جایگاه شما: '+pg.curN+'\n'+pg.l1+(pg.l2?'\n'+pg.l2:'')+'\n\n'})()+
-    'هر ماه که خرید بیشتری داشته باشید، تخفیف بیشتری روی صورت‌حساب بعدی‌تان می‌نشیند؛ یعنی سودی که مستقیم به جیب شما برمی‌گردد.\n\n'+
+    (Z?'با خرید در ماه جاری و رسیدن به پلهٔ بعد، تخفیف روی صورت‌حساب بعدی‌تان فعال می‌شود.':'هر ماه که خرید بیشتری داشته باشید، تخفیف بیشتری روی صورت‌حساب بعدی‌تان می‌نشیند؛ یعنی سودی که مستقیم به جیب شما برمی‌گردد.')+'\n\n'+
     'با تشکر از اعتماد شما — ریون';
   ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px';
   ov.innerHTML='<img src="'+url+'" style="max-width:100%;max-height:62vh;border-radius:12px"><textarea readonly style="width:100%;max-width:640px;height:150px;border-radius:8px;padding:8px;font:inherit;font-size:13px">'+txt.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="dsCp" style="background:#0f4c9a;color:#fff;padding:10px 16px;border:0;border-radius:8px;font:inherit">📋 کپی متن</button><button id="dsSh" style="background:#15803d;color:#fff;padding:10px 16px;border:0;border-radius:8px;font:inherit">📤 ارسال عکس با متن</button><button id="dsCl" style="padding:10px 16px;border:0;border-radius:8px;font:inherit">بستن</button></div><div id="dsSt" style="color:#fff;font-size:12px">برای ارسال: «ارسال عکس با متن» را بزنید و پیامرسان را انتخاب کنید؛ یا «کپی متن» و سپس عکس را نگه دارید و «کپی» بزنید.</div>';
