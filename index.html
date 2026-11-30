@@ -1500,12 +1500,12 @@ let DSDIRTY=false,DSMSG='';
 async function fetchDisc(){try{const r=await fetch(`https://raw.githubusercontent.com/${GH.repo}/${GH.branch}/${GH.dsPath}?t=${Date.now()}`,{cache:'no-store'});if(!r.ok)return null;return await r.json()}catch(e){return null}}
 function pgData(){
   const pg=getDS().pg||{};if(!ACC)return null;
-  const L=CAL.filter(s=>pg[nz(s.name)]).map(s=>{const cs=new Set(s.acc?s.acc.cust:[]);let amt=0,first='';
-    ACC.rows.forEach(x=>{if(!cs.has(x[0]))return;amt+=x[5];const d=dIso(x[1]);if(d&&(!first||d<first))first=d});
-    return {s,tot:s.acc?s.acc.tot:0,amt,first,last:s.ld||'',mo:s.acc?s.acc.mo:Array(13).fill(0)}});
+  const L=CAL.filter(s=>pg[nz(s.name)]).map(s=>{const cs=new Set(s.acc?s.acc.cust:[]);let amt=0,first='';const ords=new Set();
+    ACC.rows.forEach(x=>{if(!cs.has(x[0]))return;amt+=x[5];ords.add(x[0]+'|'+x[1]);const d=dIso(x[1]);if(d&&(!first||d<first))first=d});
+    return {s,tot:s.acc?s.acc.tot:0,amt,cnt:ords.size,first,last:s.ld||'',mo:s.acc?s.acc.mo:Array(13).fill(0)}});
   L.sort((a,b)=>b.tot-a.tot);return L}
 function viewPg(){
-  const L=pgData(),rl=v=>fa(Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'٬')),jd=iso=>{if(!iso)return '—';const[y,m,d]=iso.split('-').map(Number),j=g2j(y,m,d);return fa(j[0])+'/'+fa(String(j[1]).padStart(2,'0'))+'/'+fa(String(j[2]).padStart(2,'0'))};
+  const L=pgData(),rl=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'٬').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]),jd=iso=>{if(!iso)return '—';const[y,m,d]=iso.split('-').map(Number),j=g2j(y,m,d);return fa(j[0])+'/'+fa(String(j[1]).padStart(2,'0'))+'/'+fa(String(j[2]).padStart(2,'0'))};
   if(!ACC)return '<div class="box"><h2>فروش از پیج</h2><p class="note">ابتدا فایل حسابداری را بارگذاری کنید.</p></div>';
   if(!L.length)return `<div class="box"><h2>فروش از پیج</h2><p class="note">هنوز مشتری‌ای با برچسب پیج نشانه نشده. به «لیست پخش کالیته» برو، حالت ویرایش را بزن و جلوی هر مشتری که از پیج آمده تیک «📸 پیج» را بزن.</p></div>`;
   const buyers=L.filter(x=>x.tot>0),tm=L.reduce((a,x)=>a+x.tot,0),ta=L.reduce((a,x)=>a+x.amt,0);
@@ -1515,10 +1515,10 @@ function viewPg(){
   const bars=MONTHS.slice(0,Math.max(mm,1)).map((n,i)=>`<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:62px;font-size:12px">${n}</span><div style="flex:1;background:#f1ece0;border-radius:6px;height:16px"><div style="width:${Math.round(mo[i+1]/mx*100)}%;background:#c9a24a;height:100%;border-radius:6px"></div></div><span style="width:70px;font-size:12px;text-align:left">${fm(mo[i+1])} متر</span></div>`).join('');
   const st=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0">${[['مشتری از پیج',fa(L.length)],['خریدار شده',fa(buyers.length)+' از '+fa(L.length)],['متراژ فروش',fm(tm)+' متر'],['مبلغ فروش',rl(ta)+' ریال'],['سهم از کل متراژ',fa(Math.round(tm/allT*1000)/10)+'٪']].map(([a,b])=>`<div style="background:#faf6ec;border:1px solid #eadfc4;border-radius:10px;padding:10px"><div class="note">${a}</div><b style="font-size:17px">${b}</b></div>`).join('')}</div>`;
   const td='style="padding:6px 8px;border-bottom:1px solid #eee"';
-  const rows=L.map((x,i)=>`<tr${x.s?` class="clk" data-shop="${x.s.id}"`:''}><td ${td}>${fa(i+1)}</td><td ${td}><b>${esc(x.s.name)}</b></td><td ${td}>${esc(x.s.sheet||'')}</td><td ${td}>${x.tot>0?fm(x.tot):'<span class="note">بدون خرید</span>'}</td><td ${td}>${x.amt>0?rl(x.amt):'—'}</td><td ${td}>${jd(x.last)}</td></tr>`).join('');
+  const rows=L.map((x,i)=>`<tr${x.s?` class="clk" data-shop="${x.s.id}"`:''}><td ${td}>${fa(i+1)}</td><td ${td}><b>${shopA(x.s)}</b><br><span class="note">${esc(x.s.book||'بوک نامشخص')}</span></td><td ${td}>${esc(x.s.sheet||'—')}</td><td ${td}>${fa(x.cnt||0)}</td><td ${td}>${x.tot>0?fm(x.tot)+' متر':'<span class="note">بدون خرید</span>'}</td><td ${td}>${x.amt>0?rl(x.amt):'—'}</td><td ${td}>${jd(x.last)}</td></tr>`).join('');
   return `<div class="box"><h2>📸 فروش از پیج</h2><p class="note">مشتری‌هایی که در «لیست پخش کالیته» برچسب پیج دارند؛ فروش آن‌ها از همان فایل حسابداری خوانده می‌شود (کل تاریخچهٔ بارگذاری‌شده). مبلغ‌ها دقیق و به ریال از فایل حسابداری است.</p>${st}
   <h3 style="margin:14px 0 4px">متراژ ماهانه</h3>${bars}
-  <h3 style="margin:14px 0 4px">فهرست (بیشترین خرید اول)</h3><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th ${td}>#</th><th ${td}>مغازه</th><th ${td}>شهر</th><th ${td}>متراژ</th><th ${td}>مبلغ (ریال)</th><th ${td}>آخرین خرید (شمسی)</th></tr>${rows}</table></div></div>`}
+  <h3 style="margin:14px 0 4px">فهرست (بیشترین خرید اول)</h3><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th ${td}>#</th><th ${td}>مغازه</th><th ${td}>شهر</th><th ${td}>تعداد سفارش</th><th ${td}>متراژ</th><th ${td}>مبلغ (ریال)</th><th ${td}>آخرین خرید (شمسی)</th></tr>${rows}</table></div></div>`}
 function bindPg(){}
 function dsChg(){DSDIRTY=true;dsSave();DSMSG='';draw()}
 async function dsPush(){
