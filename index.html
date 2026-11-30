@@ -806,7 +806,7 @@ const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرد�
 const DEF={target:40000,newGoal:80,base:null};
 const getCfg=()=>{try{return {...DEF,...JSON.parse(localStorage.getItem('rionCfg')||'{}')}}catch(e){return {...DEF}}};
 const setCfg=c=>localStorage.setItem('rionCfg',JSON.stringify(c));
-const TABS=[['over','نمای کلی'],['shops','همه مغازه‌ها'],['inactive','بی‌خرید / راکد'],['fu','پیگیری'],['collect','جمع‌آوری بوک'],['stock','انبار و سفارش'],['repc','فروش نماینده‌ها'],['sheets','شهرها، راسته‌ها و نماینده‌ها'],['codes','کدها'],['years','مقایسه سال‌ها'],['plan','پخش کشور'],['clist','لیست پخش کالیته'],['disc','تخفیف']];
+const TABS=[['over','نمای کلی'],['shops','همه مغازه‌ها'],['inactive','بی‌خرید / راکد'],['fu','پیگیری'],['collect','جمع‌آوری بوک'],['stock','انبار و سفارش'],['repc','فروش نماینده‌ها'],['sheets','شهرها، راسته‌ها و نماینده‌ها'],['codes','کدها'],['years','مقایسه سال‌ها'],['plan','پخش کشور'],['clist','لیست پخش کالیته'],['disc','تخفیف'],['pg','فروش از پیج']];
 const STL={ok:'فعال',g1:'یک ماه بی‌خرید',g2:'دو ماه بی‌خرید',g3:'سه ماه+ بی‌خرید',never:'بدون خرید'};
 const mcell=(v,cls='',attr='')=>`<td class="n ${cls}" ${attr}>${v==null?'':fa(v)}</td>`;
 const fa=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:1});
@@ -1498,6 +1498,28 @@ const DS_SUB=[['p','۵ و ۱۰ درصدی'],['t','پله‌کانی'],['y','یک
 const DS_COLS={p:['فروش به مبلغ','برگشتی (مبلغ)','فروش خالص','متراژ خالص','درصد'],t:['فروش به مبلغ','برگشتی (مبلغ)','فروش خالص','متراژ خالص','درصد'],y:['فروش به مبلغ','برگشتی (مبلغ)','فروش خالص','متراژ خالص','درصد'],f:['فروش به مبلغ','برگشتی (مبلغ)','فروش خالص','متراژ خالص','درصد']};
 let DSDIRTY=false,DSMSG='';
 async function fetchDisc(){try{const r=await fetch(`https://raw.githubusercontent.com/${GH.repo}/${GH.branch}/${GH.dsPath}?t=${Date.now()}`,{cache:'no-store'});if(!r.ok)return null;return await r.json()}catch(e){return null}}
+function pgData(){
+  const pg=getDS().pg||{};if(!ACC)return null;
+  const L=CAL.filter(s=>pg[nz(s.name)]).map(s=>{const cs=new Set(s.acc?s.acc.cust:[]);let amt=0,first='';
+    ACC.rows.forEach(x=>{if(!cs.has(x[0]))return;amt+=x[5];const d=dIso(x[1]);if(d&&(!first||d<first))first=d});
+    return {s,tot:s.acc?s.acc.tot:0,amt,first,last:s.ld||'',mo:s.acc?s.acc.mo:Array(13).fill(0)}});
+  L.sort((a,b)=>b.tot-a.tot);return L}
+function viewPg(){
+  const L=pgData(),mt=v=>fm(Math.round(v/10/1e6));
+  if(!ACC)return '<div class="box"><h2>فروش از پیج</h2><p class="note">ابتدا فایل حسابداری را بارگذاری کنید.</p></div>';
+  if(!L.length)return `<div class="box"><h2>فروش از پیج</h2><p class="note">هنوز مشتری‌ای با برچسب پیج نشانه نشده. به «لیست پخش کالیته» برو، حالت ویرایش را بزن و جلوی هر مشتری که از پیج آمده تیک «📸 پیج» را بزن.</p></div>`;
+  const buyers=L.filter(x=>x.tot>0),tm=L.reduce((a,x)=>a+x.tot,0),ta=L.reduce((a,x)=>a+x.amt,0);
+  const mo=Array(13).fill(0);L.forEach(x=>x.mo.forEach((v,i)=>{if(i>0)mo[i]+=v}));
+  const mx=Math.max(1,...mo),mm=ACC.maxM||12;
+  const allT=ACC.total||1;
+  const bars=MONTHS.slice(0,Math.max(mm,1)).map((n,i)=>`<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:62px;font-size:12px">${n}</span><div style="flex:1;background:#f1ece0;border-radius:6px;height:16px"><div style="width:${Math.round(mo[i+1]/mx*100)}%;background:#c9a24a;height:100%;border-radius:6px"></div></div><span style="width:70px;font-size:12px;text-align:left">${fm(mo[i+1])} متر</span></div>`).join('');
+  const st=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0">${[['مشتری از پیج',fa(L.length)],['خریدار شده',fa(buyers.length)+' از '+fa(L.length)],['متراژ فروش',fm(tm)+' متر'],['مبلغ تقریبی',mt(ta)+' میلیون تومان'],['سهم از کل متراژ',fa(Math.round(tm/allT*1000)/10)+'٪']].map(([a,b])=>`<div style="background:#faf6ec;border:1px solid #eadfc4;border-radius:10px;padding:10px"><div class="note">${a}</div><b style="font-size:17px">${b}</b></div>`).join('')}</div>`;
+  const td='style="padding:6px 8px;border-bottom:1px solid #eee"';
+  const rows=L.map((x,i)=>`<tr${x.s?` class="clk" data-shop="${x.s.id}"`:''}><td ${td}>${fa(i+1)}</td><td ${td}><b>${esc(x.s.name)}</b></td><td ${td}>${esc(x.s.sheet||'')}</td><td ${td}>${x.tot>0?fm(x.tot):'<span class="note">بدون خرید</span>'}</td><td ${td}>${x.amt>0?mt(x.amt):'—'}</td><td ${td}>${x.first?esc(x.first):'—'}</td><td ${td}>${x.last?esc(x.last):'—'}</td></tr>`).join('');
+  return `<div class="box"><h2>📸 فروش از پیج</h2><p class="note">مشتری‌هایی که در «لیست پخش کالیته» برچسب پیج دارند؛ فروش آن‌ها از همان فایل حسابداری خوانده می‌شود (کل تاریخچهٔ بارگذاری‌شده). مبلغ تقریبی است.</p>${st}
+  <h3 style="margin:14px 0 4px">متراژ ماهانه</h3>${bars}
+  <h3 style="margin:14px 0 4px">فهرست (بیشترین خرید اول)</h3><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th ${td}>#</th><th ${td}>مغازه</th><th ${td}>شیت</th><th ${td}>متر</th><th ${td}>میلیون تومان</th><th ${td}>اولین خرید</th><th ${td}>آخرین خرید</th></tr>${rows}</table></div></div>`}
+function bindPg(){}
 function dsChg(){DSDIRTY=true;dsSave();DSMSG='';draw()}
 async function dsPush(){
   DSDIRTY=false;dsSave();
@@ -1794,9 +1816,10 @@ function viewCList(){
         if(!edit)return `<td class="${cls.trim()}">${esc(r[c]??'')}</td>`+(c===nc?vt:'');
         const isBk=h[c].startsWith('بوک');
         return `<td class="${cls.trim()}"><input class="cl_in${isBk?' '+bkCls(r[c]):''}${BAD.has(sn+'|'+i+'|'+c)?' bad':''}" ${h[c]==='شهر'?'list="cl_cities"':''} data-s="${esc(sn)}" data-r="${i}" data-c="${c}" value="${esc(r[c]??'')}"></td>`+(c===nc?vt:'')}).join('');
-      const tail=edit?`<td>${MULTI?'':`<select class="cl_mv" data-s="${esc(sn)}" data-r="${i}"><option value="">جابجایی به…</option>${TG.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`}</td><td><button class="btn sec cl_del" data-s="${esc(sn)}" data-r="${i}">🗑 حذف</button></td>`:'';
-      const sh=edit?null:CAL.find(x=>x.sheet===sn&&nz(x.name)===nz(r[nc]));
-      body.push(`<tr${sh?` class="clk" data-shop="${sh.id}"`:''}><td class="n">${edit?'<span class="cl_grip" title="نگه دارید و بکشید"><i></i><i></i><i></i></span>':''}${fa(k)}</td>${cells}${tail}</tr>`)}
+      const pgOn=!!(getDS().pg||{})[nz(r[nc])];
+      const tail=edit?`<td style="white-space:nowrap"><label title="مشتری از پیج"><input type="checkbox" class="cl_pg" data-n="${esc(nz(r[nc]))}" ${pgOn?'checked':''}> 📸 پیج</label></td><td>${MULTI?'':`<select class="cl_mv" data-s="${esc(sn)}" data-r="${i}"><option value="">جابجایی به…</option>${TG.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`}</td><td><button class="btn sec cl_del" data-s="${esc(sn)}" data-r="${i}">🗑 حذف</button></td>`:'';
+      const sh=edit?null:CAL.find(x=>x.sheet===sn&&nz(x.name)===nz(r[nc]));const pgB=(!edit&&(getDS().pg||{})[nz(r[nc])]);
+      body.push(`<tr${sh?` class="clk" data-shop="${sh.id}"`:''}><td class="n">${pgB?'<span title="مشتری از پیج">📸</span> ':''}${edit?'<span class="cl_grip" title="نگه دارید و بکشید"><i></i><i></i><i></i></span>':''}${fa(k)}</td>${cells}${tail}</tr>`)}
     const hd=cols.map(c=>`<th>${esc(h[c])}</th>`+(c===nc?'<th style="text-align:center">ویترین</th>':'')).join('');
     return `<div class="box cl_sec" style="width:100%;margin:0;padding:0;overflow:hidden;direction:rtl">
      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#faf6ec;border-bottom:1px solid #eadfc4">
@@ -1924,6 +1947,7 @@ function bindCList(){
     if(h[c].startsWith('بوک-')||/^\d+$/.test(h[c])||(h[c]==='هنگر'&&h.filter(x=>x.startsWith('بوک')).length>1))v=v===''?null:num(v);
     rows[+i.dataset.r][c]=v===''?null:v};
   app.onchange=e=>{
+    if(e.target.classList.contains('cl_pg')){const d=getDS();d.pg=d.pg||{};if(e.target.checked)d.pg[e.target.dataset.n]=1;else delete d.pg[e.target.dataset.n];dsSave();ghPush(d,GH.dsPath,'discount').then(r=>fuToast(r==='ok'?'✔ برچسب پیج ذخیره شد':'⚠ فقط روی این مرورگر ذخیره شد (توکن نیست)',r==='ok'?'#2e7d32':'#c62828'));return}
     if(e.target.classList.contains('cl_yc')){const c=getYC();c[e.target.dataset.y]=e.target.value;localStorage.setItem('rionYC',JSON.stringify(c));applyYC();return}
     const mv=e.target.closest('.cl_mv');
     if(mv&&mv.value){const sn=mv.dataset.s,src=CLW[sn],dst=CLW[mv.value],r=src[+mv.dataset.r],sh=hdrOf(src[hdrIdx(src)]),dh=hdrOf(dst[hdrIdx(dst)]);
@@ -2672,17 +2696,19 @@ function _draw(){
   plan:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
   clist:'<path d="M9 6h12M9 12h12M9 18h12M3 6h2M3 12h2M3 18h2"/>',
   stock:'<path d="M3 9l9-5 9 5v11H3zM8 20v-6h8v6M3 9h18"/>',
+  pg:'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".6"/>',
   disc:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>'};
-  const GR=[['میز کار',['over','shops','inactive','fu','collect','stock']],['شبکهٔ فروش',['repc','sheets','codes']],['گزارش‌ها و پخش',['years','plan','clist','disc']]];
+  const GR=[['میز کار',['over','shops','inactive','fu','collect','stock']],['شبکهٔ فروش',['repc','sheets','codes']],['گزارش‌ها و پخش',['years','plan','clist','disc','pg']]];
   const CH='<svg class="nc" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>';
   $('nav').innerHTML=GR.map(([g,ks])=>`<div class="ng">${g}</div>`+ks.map(k=>{const t=TABS.find(x=>x[0]===k)[1];return `<button class="${S.tab===k?'on':''}" data-t="${k}">${P(IC[k])}<span class="nt">${t}</span>${CH}</button>`}).join('')).join('');}
-  const v={over:viewOver,shops:viewShops,inactive:viewInactive,fu:viewFU,collect:viewCollect,sheets:viewSheetsReps,repc:viewRepC,codes:viewCodes,years:viewYears,plan:viewPlan,clist:viewCList,disc:viewDisc,stock:viewStock,settings:viewSettings}[S.tab];
+  const v={over:viewOver,shops:viewShops,inactive:viewInactive,fu:viewFU,collect:viewCollect,sheets:viewSheetsReps,repc:viewRepC,codes:viewCodes,years:viewYears,plan:viewPlan,clist:viewCList,disc:viewDisc,pg:viewPg,stock:viewStock,settings:viewSettings}[S.tab];
   $('app').innerHTML=v();
   if(S.tab==='shops')bindShops();
   if(S.tab==='sheets')bindSheets();
   if(S.tab==='clist')bindCList();
   if(S.tab==='fu')bindFU();
   if(S.tab==='disc')bindDisc();
+  if(S.tab==='pg')bindPg();
   if(S.tab==='stock')bindStock();
   if(S.tab==='settings')bindSettings();
 }
