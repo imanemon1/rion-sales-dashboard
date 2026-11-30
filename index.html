@@ -2497,7 +2497,20 @@ document.getElementById('lv_q').oninput=e=>{LV_F.q=e.target.value.trim();rf()};
 document.getElementById('lv_f').onchange=e=>{LV_F.f=e.target.value;rf()};
 document.getElementById('lv_xl').onclick=()=>{const L=lvData(),h=['کد','کارخانه','متر','ارزش (میلیون تومان)','روز در مرحله','پوشش (ماه)','تاریخ ثبت'];const a=[h].concat(L.map(x=>[x.c,x.fac==='paya'?'پایا':'دلوان',Math.round(x.mm),Math.round(x.mm*(x.p||0)/1e7),x.dd==null?'':x.dd,x.cv==null?'':Math.round(x.cv*10)/10,x.dt||'']));const ws=XLSX.utils.aoa_to_sheet(a),wb=XLSX.utils.book_new();ws['!cols']=h.map(()=>({wch:16}));XLSX.utils.book_append_sheet(wb,ws,st[0].slice(0,28));XLSX.writeFile(wb,'مرحله '+st[0]+' '+new Date().toISOString().slice(0,10)+'.xlsx')}}
 document.addEventListener('input',e=>{if(e.target.id!=='lb_q')return;const q=e.target.value.trim().toLowerCase().replace(/\s+/g,'');let n=0,t=0;document.querySelectorAll('tr[data-c]').forEach(r=>{t++;const ok=!q||r.dataset.c.replace(/\s+/g,'').includes(q);r.style.display=ok?'':'none';if(ok)n++});const lb=document.getElementById('lb_n');if(lb)lb.textContent=q?(n?fa(n)+' نتیجه':'کدی پیدا نشد'):''});
-document.addEventListener('click',e=>{const ch=e.target.closest('.lv_chip');if(ch&&window.LV_ROWS){lvOpen(+ch.dataset.l);return}
+function stgDetail(k){const [c,fk]=k.split('|'),O=getOrd(),t=(O.tr||[]).filter(r=>r.c===c&&r.g===fk).pop();
+const row=(window.LV_ROWS||[]).find(x=>x.c===c&&x.fac===fk)||{};
+if(!t)return modal(`<h3 dir="ltr" style="text-align:right">${esc(c)}</h3><p class="note">این کد در پیگیری سفارش ثبت نشده است.${row.s?' موجودی کالیته: '+fm(row.s)+' متر':''}</p><h4>طاقه‌های موجود</h4>${boltTable(c)}`);
+const N=['ثبت سفارش','بافت','رنگ‌ریزی','تاق‌پیچی','در انبار کارخانه'],lv=trLvl(t),sd=Object.assign({},t.sd||{});sd[1]=t.dt||'';
+const dd=(a,b)=>{const x=jdays(a);if(x==null)return null;if(!b)return x;const y=jdays(b);return y==null?null:x-y};
+const cur=lv>=1&&lv<=5?lv:0;let tot=null;if(t.dt)tot=jdays(t.dt);
+const L=N.map((n,i)=>{const k=i+1,d=sd[k]||'';const done=k<=lv&&lv<=5||lv===6;let dur='';
+ if(d){const nx=sd[k+1];if(k<5){dur=nx?dd(d,nx):(k===cur?jdays(d):null)}}
+ return `<tr style="${k===cur?'background:#eef6ff':''}"><td><b>${n}</b>${k===cur?' <span class="note">(الان)</span>':''}</td><td dir="ltr" style="text-align:right">${d?esc(d):(k<=cur?'<span class="note">ثبت نشده</span>':'—')}</td><td class="n">${dur==null||dur===''?'—':fa(dur)+' روز'}</td></tr>`}).join('');
+modal(`<h3 dir="ltr" style="text-align:right">${esc(c)}</h3><p class="note">${fk==='paya'?'پایا':'دلوان'} · متراژ سفارش: <b>${t.ord?fm(+t.ord):'—'}</b>${t.fm?' · موجود در انبار کارخانه: <b>'+fm(trRem(t))+'</b>':''}${tot!=null?' · از ثبت سفارش تا امروز: <b>'+fa(tot)+' روز</b>':''}</p>
+<div class="wrap"><table class="bt"><tr><th>مرحله</th><th>تاریخ ورود</th><th class="n">مدت ماندن</th></tr>${L}</table></div>
+<p class="note">«مدت ماندن» = فاصلهٔ تاریخ ورود به این مرحله تا ورود به مرحلهٔ بعد؛ برای مرحلهٔ فعلی تا امروز.</p>
+<h4>طاقه‌های موجود در انبار کالیته</h4>${boltTable(c)}`)}
+document.addEventListener('click',e=>{const sr=e.target.closest('tr.stg_r');if(sr&&window.LV_ROWS){stgDetail(sr.dataset.k);return}const ch=e.target.closest('.lv_chip');if(ch&&window.LV_ROWS){lvOpen(+ch.dataset.l);return}
 
 const x=e.target.closest('.dl_xls');if(x){const t=x.closest('[data-cap]').querySelector('table'),ws=XLSX.utils.table_to_sheet(t,{raw:false}),wb=XLSX.utils.book_new();ws['!cols']=[...Array(12)].map(()=>({wch:16}));XLSX.utils.book_append_sheet(wb,ws,'لیست سفارشات');XLSX.writeFile(wb,'لیست سفارشات '+new Date().toISOString().slice(0,10)+'.xlsx');return}
 });
@@ -2526,7 +2539,7 @@ function listBody(){
   const bg={1:'#fdf3dc',2:'#e3edff',3:'#efe6fb',4:'#dcf3e8',5:'#cfeedd'};
   const body=sorted.map(x=>{const st=ST.find(q=>q[1]===x.l),col=st?st[2]:'#6b7280',d=jdays(x.sd||(x.l===1?x.dt:'')),h=LV_THR[x.l],w=h&&d!=null&&d>h;
     const mm=x.l===5?(x.fm||x.to):x.to;
-    return `<tr data-c="${esc(String(x.c||'').toLowerCase())}"><td dir="ltr" style="text-align:right;font-size:11px;white-space:nowrap"><b>${esc(x.c)}</b></td><td>${FN[x.fac][0]==='پ'?'پایا':'دلوان'}</td><td><span style="display:inline-block;padding:2px 8px;border-radius:10px;background:${bg[x.l]||'#eee'};color:${col};font-weight:700;font-size:11px;white-space:nowrap">${x.l===5?'تو انبار نشسته':x.l===3?'رنگ‌ریزی':(st?st[0]:'—')}</span></td><td class="n"><b>${mm?fm(mm):'—'}</b></td><td class="n" style="${w?'color:#c0392b;font-weight:700':''}">${d==null||x.l===5?'—':fa(d)+(w?' ⚠':'')}</td><td dir="ltr" style="text-align:right;font-size:10px;color:#64748b">${esc((x.dt||'').slice(2))}</td></tr>`}).join('');
+    return `<tr class="stg_r" style="cursor:pointer" data-k="${esc(x.c)}|${x.fac}" data-c="${esc(String(x.c||'').toLowerCase())}"><td dir="ltr" style="text-align:right;font-size:11px;white-space:nowrap"><b>${esc(x.c)}</b></td><td>${FN[x.fac][0]==='پ'?'پایا':'دلوان'}</td><td><span style="display:inline-block;padding:2px 8px;border-radius:10px;background:${bg[x.l]||'#eee'};color:${col};font-weight:700;font-size:11px;white-space:nowrap">${x.l===5?'تو انبار نشسته':x.l===3?'رنگ‌ریزی':(st?st[0]:'—')}</span></td><td class="n"><b>${mm?fm(mm):'—'}</b></td><td class="n" style="${w?'color:#c0392b;font-weight:700':''}">${d==null||x.l===5?'—':fa(d)+(w?' ⚠':'')}</td><td dir="ltr" style="text-align:right;font-size:10px;color:#64748b">${esc((x.dt||'').slice(2))}</td></tr>`}).join('');
   return `<div data-cap style="padding:12px;background:#fff;border:1px solid #dfe7f5;border-radius:16px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-weight:800">لیست سفارشات (${fa(sorted.length)} کد)</div><button class="btn sec dl_xls" style="height:32px;padding:0 10px;font-size:11px;border-radius:10px;margin:0">⬇ اکسل</button></div>
   <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:12px">${chips}</div>
   ${funnel}
