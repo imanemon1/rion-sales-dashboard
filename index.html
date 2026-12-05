@@ -87,9 +87,9 @@ main{max-width:1200px;margin:auto;padding:12px}
 .sh-b{position:absolute;bottom:-4px;width:6px;height:6px;border-radius:50%;background:#ffffffcc;animation:shbub 2.6s ease-in infinite}
 @keyframes shbub{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-30px);opacity:0}}
 .sh-pct{position:absolute;top:0;bottom:0;left:10px;display:flex;align-items:center;font-weight:bold;font-size:15px;color:#064e2a;z-index:5;direction:ltr}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-th{color:var(--mut);font-weight:normal;font-size:12px;background:#fafbfe;position:sticky;top:0;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:normal;font-size:11px;background:#fafbfe;position:sticky;top:0;cursor:pointer}
 td.n,th.n{text-align:left;direction:ltr}
 td.z{color:#c3c8d6}
 tr:hover td{background:#f7f9ff}
@@ -1092,10 +1092,54 @@ function filtered(){
     if(typeof p==='string')return d*p.localeCompare(q2,'fa');return d*((+p)-(+q2))});
   return a;
 }
+function customerTrend(){
+  const c=S.cur;
+  if(c<4)return{rising:[],falling:[]};
+  const r3=[c-2,c-1,c].filter(m=>m>=1&&m<=12);
+  const p3=[c-5,c-4,c-3].filter(m=>m>=1&&m<=12);
+  if(r3.length<2||p3.length<2)return{rising:[],falling:[]};
+  const data=D.shops.map(s=>{
+    const rt=r3.reduce((sum,m)=>sum+(s.m[m]||0),0);
+    const rc=r3.filter(m=>s.m[m]>0).length;
+    const pt=p3.reduce((sum,m)=>sum+(s.m[m]||0),0);
+    const pc=p3.filter(m=>m in s.m&&s.m[m]>0).length;
+    const tc=rt-pt;
+    const cc=rc-pc;
+    const tp=pt>0?(tc/pt)*100:0;
+    const cp=pc>0?(cc/pc)*100:0;
+    return{s,rt,rc,pt,pc,tc,cc,tp,cp};
+  }).filter(x=>x.rt>0||x.pt>0);
+  const rising=data.filter(x=>x.cc>0||(x.cc===0&&x.tc>0)).sort((a,b)=>b.cc!==a.cc?b.cc-a.cc:b.tc-a.tc).slice(0,20);
+  const falling=data.filter(x=>x.cc<0||(x.cc===0&&x.tc<0)).sort((a,b)=>a.cc!==b.cc?a.cc-b.cc:a.tc-b.tc).slice(0,20);
+  return{rising,falling};
+}
 function viewShops(){
   const sheets=[...new Set(D.shops.map(s=>s.sheet))];
   const years=[...new Set(D.shops.map(s=>s.year))].sort((a,b)=>b-a);
-  return `<div class="box"><h2>همه مغازه‌ها (${fa(D.shops.length)})</h2><p class="note">روی عنوان هر ستون بزن تا مرتب شود. ماه‌های بعد از ماه جاری خاکستری‌اند.</p>
+  const trend=customerTrend();
+  const c=S.cur;
+  const r3=[c-2,c-1,c].filter(m=>m>=1&&m<=12).map(m=>MONTHS[m-1]);
+  const p3=[c-5,c-4,c-3].filter(m=>m>=1&&m<=12).map(m=>MONTHS[m-1]);
+  const trendUp=S.trendExp==='up';
+  const trendDn=S.trendExp==='dn';
+  let html='';
+  if(trend.rising.length>0||trend.falling.length>0){
+    html+=`<div class="grid" style="grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">`;
+    if(trend.rising.length>0){
+      html+=`<div class="card" style="border-top:3px solid #16a34a;cursor:pointer;padding:14px" data-trend="up"><div class="l" style="font-size:13px">📈 افزایش خرید (${r3.join('،')} vs ${p3.join('،')})</div><div class="v" style="font-size:22px">${fa(trend.rising.length)}</div></div>`;
+    }
+    if(trend.falling.length>0){
+      html+=`<div class="card" style="border-top:3px solid #dc2626;cursor:pointer;padding:14px" data-trend="dn"><div class="l" style="font-size:13px">📉 کاهش خرید (${r3.join('،')} vs ${p3.join('،')})</div><div class="v" style="font-size:22px">${fa(trend.falling.length)}</div></div>`;
+    }
+    html+=`</div>`;
+  }
+  if(trendUp&&trend.rising.length>0){
+    html+=`<div class="box" style="margin-bottom:12px"><h2 style="color:#16a34a">📈 بیشترین افزایش خرید</h2><div class="wrap"><table style="font-size:13px"><tr><th>#</th><th>مغازه</th><th>شیت</th><th class="n">ماه‌های اخیر</th><th class="n">دوره قبل</th><th class="n">تفاوت متر</th><th class="n">درصد</th><th class="n">تعداد خرید</th></tr>${trend.rising.map((x,i)=>`<tr><td>${fa(i+1)}</td>${shopCell(x.s)}<td><small>${esc(x.s.sheet)}</small></td><td class="n"><b>${fa(x.rt)}</b></td><td class="n">${fa(x.pt)}</td><td class="n" style="color:#16a34a"><b>+${fa(x.tc)}</b></td><td class="n" style="color:#16a34a">${x.tp>0?'+':''}${fa(Math.round(x.tp))}%</td><td class="n">${fa(x.rc)} ← ${fa(x.pc)}</td></tr>`).join('')}</table></div></div>`;
+  }
+  if(trendDn&&trend.falling.length>0){
+    html+=`<div class="box" style="margin-bottom:12px"><h2 style="color:#dc2626">📉 بیشترین کاهش خرید</h2><div class="wrap"><table style="font-size:13px"><tr><th>#</th><th>مغازه</th><th>شیت</th><th class="n">ماه‌های اخیر</th><th class="n">دوره قبل</th><th class="n">تفاوت متر</th><th class="n">درصد</th><th class="n">تعداد خرید</th></tr>${trend.falling.map((x,i)=>`<tr><td>${fa(i+1)}</td>${shopCell(x.s)}<td><small>${esc(x.s.sheet)}</small></td><td class="n"><b>${fa(x.rt)}</b></td><td class="n">${fa(x.pt)}</td><td class="n" style="color:#dc2626"><b>${fa(x.tc)}</b></td><td class="n" style="color:#dc2626">${fa(Math.round(x.tp))}%</td><td class="n">${fa(x.rc)} ← ${fa(x.pc)}</td></tr>`).join('')}</table></div></div>`;
+  }
+  html+=`<div class="box"><h2>همه مغازه‌ها (${fa(D.shops.length)})</h2><p class="note">روی عنوان هر ستون بزن تا مرتب شود. ماه‌های بعد از ماه جاری خاکستری‌اند.</p>
   <div class="filters">
    <input id="q" placeholder="جستجوی نام مغازه یا بوک..." value="${esc(S.q)}">
    <select id="fs"><option value="">همه شیت‌ها</option>${sheets.map(x=>`<option ${S.sheet===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
@@ -1103,6 +1147,7 @@ function viewShops(){
    <select id="fy"><option value="">همه بوک‌ها</option>${years.map(y=>`<option value="${y}" ${S.year===String(y)?'selected':''}>بوک ${yl(y)}</option>`).join('')}</select>
    <button class="btn sec" id="csv">خروجی CSV</button></div>
   <div class="wrap" id="stbl"></div></div>`;
+  return html;
 }
 function cityOf(name){
   const nz=s=>String(s??'').replace(/\s+/g,' ').trim();
@@ -1124,6 +1169,7 @@ function shopsTable(){
 function bindSheets(){document.querySelectorAll('#app [data-hl]').forEach(el=>el.onclick=()=>{const v=el.dataset.hl;S.hl=S.hl===v?null:v;draw()})}
 function bindShops(){
   shopsTable();
+  document.querySelectorAll('[data-trend]').forEach(el=>el.onclick=()=>{const v=el.dataset.trend;S.trendExp=S.trendExp===v?null:v;draw()});
   $('q').oninput=e=>{S.q=e.target.value;shopsTable()};
   $('fs').onchange=e=>{S.sheet=e.target.value;shopsTable()};
   $('fst').onchange=e=>{S.status=e.target.value;shopsTable()};
@@ -1319,6 +1365,7 @@ function vitRowsModal(title,L){modal(`<h3>ویترین: ${esc(title)}</h3><p cla
 function showVit(k){const cs=CAL.find(s=>nz(s.name)===k);vitRowsModal(cs?cs.name:k,vitMap()[k]||[])}
 function repRows(){const o={};if(!ACC)return o;ACC.rows.forEach(r=>{const u=ACC.cust[r[0]],s=u&&u.shop;if(s&&D.reps.includes(s))(o[s.name]=o[s.name]||[]).push(r)});return o}
 function grpBy(rows,keyf){const m={};rows.forEach(r=>{const k=keyf(r);if(!k)return;const o=m[k]||(m[k]={k,q:0,n:0,last:'',codes:{},ev:[]});o.q+=r[4];o.n++;if(r[1]>o.last)o.last=r[1];o.codes[r[2]]=(o.codes[r[2]]||0)+r[4];o.ev.push(r)});return Object.values(m).sort((a,b)=>b.q-a.q)}
+function topCodesByRep(rows,limit=5){if(!rows||!rows.length)return [];const c={};rows.forEach(r=>{const k=r[2];if(!k)return;if(!c[k])c[k]={cd:k,m:0,n:0};c[k].m+=r[4];c[k].n+=1});return Object.values(c).sort((a,b)=>b.m-a.m).slice(0,limit)}
 function gTbl(l,first){return `<div class="wrap"><table><tr><th>#</th><th>${first}</th><th class="n">متر</th><th class="n">تعداد ردیف</th><th>کدها</th><th>آخرین تاریخ</th></tr>${l.map((o,i)=>`<tr class="clk" data-evk="${esc(o.k)}"><td>${fa(i+1)}</td><td>${esc(o.k)}</td><td class="n"><b>${fm(o.q)}</b></td><td class="n">${fa(o.n)}</td><td dir="ltr" style="text-align:right">${Object.keys(o.codes).slice(0,4).map(esc).join('، ')}${Object.keys(o.codes).length>4?'…':''}</td><td>${esc(o.last)}</td></tr>`).join('')}</table></div>`}
 function viewRepC(){
   if(!ACC)return '<div class="box"><p class="note">ابتدا اکسل حسابداری را بارگذاری کنید.</p></div>';
@@ -1333,6 +1380,8 @@ function viewRepC(){
     h+=`<div class="box"><h3>خرید مشتریان خودم (${fa(l.length)})</h3>${gTbl(l,'مشتری')}</div>`;
   }else{
     const rows=R[sub]||[],l=grpBy(rows,r=>shopOfDesc(r[7])||nz(r[7]).slice(0,40)||'(بدون توضیح)');reg(l);
+    const topCodes=topCodesByRep(rows,5);
+    if(topCodes.length){h+=`<div class="box" style="background:#f9f9f9;padding:16px;border-radius:8px;margin-bottom:16px"><p style="margin:0 0 12px 0;font-size:13px;color:#666;font-weight:600">🏆 بیشترین کدهای خریداری‌شده:</p><div style="display:flex;flex-wrap:wrap;gap:12px">${topCodes.map(c=>`<div style="background:white;padding:12px 14px;border-radius:6px;border:1px solid #d0d0d0;text-align:center"><div style="font-weight:600;color:#333;margin-bottom:4px;font-size:16px;font-family:monospace">${esc(c.cd)}</div><div style="color:#666;font-size:13px">${fm(c.m)}متر</div><div style="color:#999;font-size:12px">${fa(c.n)}سفارش</div></div>`).join('')}</div></div>`}
     h+=`<div class="box"><h3>${esc(sub)} · ${fm(rows.reduce((a,r)=>a+r[4],0))} متر · ${fa(l.length)} مشتری</h3>${gTbl(l,'مشتری (از توضیحات)')}</div>`;
   }
   return h;
@@ -2641,14 +2690,14 @@ function trackHtml(O){
   const stM=(x,k)=>(x.stm&&x.stm[k]?+x.stm[k].m:0),stD=(x,k)=>(x.stm&&x.stm[k]?x.stm[k].d:'');
   const cell=(x,k)=>{const l=trLvl(x),ok=l>k,cur=l===k+1,idx=O.tr.indexOf(x);
     if(TREDIT){
-      const mv=k>0&&k<5?(stM(x,k)||''):'',bg=cur?'background:#eaf6ee':'';
-      return k===0?`<td style="text-align:center;${bg}">${x.ord?fm(x.ord):'—'}</td>`:`<td style="text-align:center;${bg}"><input type="number" min="0" step="0.01" class="tr_sm" data-i="${idx}" data-k="${k}" value="${mv}" placeholder="متر" style="width:60px;padding:3px;font-size:11px;border:1px solid #cfd6e4;border-radius:6px;text-align:center">${k===4&&ok?`<br><button class="tr_fe" data-i="${idx}" style="border:0;background:#eef3fb;border-radius:6px;font-size:10px;padding:2px 4px;margin-top:2px">✎ تلف</button>`:''}</td>`}
+      const mv=k>0&&k<5?(stM(x,k)||''):'',bg=cur?'background:#eaf6ee':'',dateDisplay=k>0&&stD(x,k)?`<div style="font-size:9px;color:#888;margin-top:3px;direction:ltr">${fa(String(stD(x,k)).slice(5))}</div>`:'';
+      return k===0?`<td style="text-align:center;${bg}">${x.ord?fm(x.ord):'—'}</td>`:`<td style="text-align:center;padding:8px 4px;${bg}"><input type="number" min="0" step="0.01" class="tr_sm" data-i="${idx}" data-k="${k}" value="${mv}" placeholder="متر" style="width:100%;max-width:110px;padding:6px 4px;font-size:12px;font-weight:500;border:2px solid #cfd6e4;border-radius:6px;text-align:center;box-sizing:border-box">${dateDisplay}${k===4&&ok?`<button class="tr_fe" data-i="${idx}" style="border:0;background:#eef3fb;border-radius:6px;font-size:10px;padding:4px 6px;margin-top:4px;width:100%;cursor:pointer;font-weight:500">✎ تلف</button>`:''}</td>`}
     const pend=Math.max(0,(+x.ord||0)-(+x.fm||0)-(+x.ls||0)),ex5=(x.fm&&pend>0?'<div style="font-size:8px;color:#b45309">مانده '+fm(pend)+'</div>':'')+(x.ls>0?'<div style="font-size:8px;color:#c0392b">تلف '+fm(+x.ls)+'</div>':'');
     const t=k===0?(x.ord?fm(x.ord):'✓'):k===4&&ok?(x.fm?(x.xo&&x.xo.length?fm(x.fm)+' ← '+fm(trRem(x))+'<div style="font-size:8px;color:#64748b">'+fa(x.xo.length)+' بار</div>':fm(x.fm))+ex5:'✓'):(k>0&&k<5&&stM(x,k)>0?fm(stM(x,k)):'✓');
     const sdv=k>0&&stD(x,k)?`<div style="font-size:8px;font-weight:400;color:#64748b;direction:ltr">${fa(String(stD(x,k)).slice(5))}</div>`:'';
     return `<td style="text-align:center;${cur?'background:#eaf6ee;font-weight:700':''};color:${ok?'#1e8449':'#cbd5e1'}">${ok?t+sdv:'·'}</td>`};
   const rows=items.map(({x})=>`<tr><td dir="ltr" style="text-align:right;font-size:11px;white-space:nowrap"><b>${esc(x.c)}</b>${TREDIT?`<br><input class="tr_dte" data-i="${O.tr.indexOf(x)}" value="${esc(x.dt||'')}" placeholder="yyyy/mm/dd" dir="ltr" style="width:92px;font-size:11px;padding:2px 4px;border:1px solid #cfd6e4;border-radius:6px;font-family:inherit">`:`<div style="font-size:9px;color:#64748b">${esc(x.dt||'—')}</div>`}</td>${[0,1,2,3,4].map(k=>cell(x,k)).join('')}${TREDIT?`<td style="text-align:center"><button class="tr_del" data-i="${O.tr.indexOf(x)}" style="border:0;background:#fdecea;color:#c0392b;border-radius:8px;padding:4px 8px;font-size:14px">🗑</button></td>`:''}</tr>`).join('');
-  return `${bar}${exf}${add}${items.length?`<div class="wrap"><table class="bt" style="font-size:10px;table-layout:fixed;width:100%"><tr><th style="width:28%">کد</th>${TSH.map(t=>`<th style="text-align:center;font-size:9px;padding:4px 2px">${t}</th>`).join('')}${TREDIT?'<th></th>':''}</tr>${rows}</table></div><p class="note" style="margin-top:6px">${TREDIT?'متراژ هر مرحله را وارد کنید. برای انبار، دکمه «✎ تلف» را بزنید تا مقدار تلف‌شده را ثبت کنید.':'ستون سبز مرحلهٔ فعلی هر کد است. برای جابه‌جایی مرحله یا حذف، «ویرایش» را بزنید.'}</p>`:'<p class="note">هنوز کدی برای پیگیری اضافه نشده.</p>'}
+  return `${bar}${exf}${add}${items.length?`<div class="wrap"><table class="bt" style="font-size:10px;table-layout:auto;width:100%;border-collapse:collapse"><tr><th style="width:20%;min-width:120px">کد</th>${TSH.map((t,i)=>`<th style="text-align:center;font-size:10px;padding:6px 2px;min-width:${TREDIT?'130px':'80px'};white-space:nowrap">${t}</th>`).join('')}${TREDIT?'<th style="width:50px"></th>':''}</tr>${rows}</table></div><p class="note" style="margin-top:6px">${TREDIT?'<strong>ویرایش:</strong> متراژ هر مرحله را در کادر ورود کنید. تاریخ خودکار ثبت می‌شود. برای انبار، دکمه «✎ تلف» را بزنید.':'<strong>نمایش:</strong> ستون سبز مرحلهٔ فعلی هر کد است. برای ویرایش و حذف، دکمهٔ «ویرایش» را انتخاب کنید.'}</p>`:'<p class="note">هنوز کدی برای پیگیری اضافه نشده.</p>'}
   ${doneH}
   <div class="note" style="margin-top:6px">${esc(ORDMSG)}</div>`;
 }
