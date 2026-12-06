@@ -11,43 +11,43 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
 header{background:linear-gradient(135deg,#dcebff,#b9d6f7);color:var(--navy);padding:12px 16px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px #0002}
-.logo{background:#fff;border:1px solid #9bb8e0;border-radius:14px;padding:6px 12px;box-shadow:0 2px 6px #0002;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.logo img{height:64px;width:auto;display:block}
+.logo{background:#fff;border:1px solid #9bb8e0;border-radius:14px;padding:4px 8px;box-shadow:0 2px 6px #0002;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.logo img{height:48px;width:auto;display:block}
 body.locked .ctrl,body.locked #gear,body.locked #nav{display:none}
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 h1{margin:0;font-size:17px;letter-spacing:.2px}
 .brand{display:flex;align-items:center;gap:12px}
 .sub{font-size:11px;color:#3d4d72;margin-top:2px}
-.lft{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
-.lft .ctrl{background:#fff;border-radius:10px;padding:7px 10px;box-shadow:0 2px 6px #0002;color:var(--ink)}
+.lft{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.lft .ctrl{background:#fff;border-radius:10px;padding:5px 8px;box-shadow:0 2px 6px #0002;color:var(--ink)}
 .lft .ctrl select{background:#eef3fc;color:var(--ink)}
-.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px}
-.ctrl input,.ctrl select{padding:5px 7px;border-radius:6px;border:0;font-family:inherit}
-.ctrl input[type=number]{width:85px}
-.btn{background:#f2b84b;color:#222;border:0;padding:7px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-weight:bold}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11px}
+.ctrl input,.ctrl select{padding:4px 6px;border-radius:6px;border:0;font-family:inherit;font-size:11px}
+.ctrl input[type=number]{width:70px}
+.btn{background:#f2b84b;color:#222;border:0;padding:6px 10px;border-radius:8px;cursor:pointer;font-family:inherit;font-weight:bold;font-size:11px}
 .btn.sec{background:#e5e9f5}
 nav{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap;justify-content:center}
 nav button{background:var(--navy);color:#fff;border:1px solid var(--navy);padding:5px 9px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;white-space:nowrap}
 nav button.on{background:#f2b84b;color:#222;border-color:#f2b84b;font-weight:bold}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
-.seg button{background:#fff;color:var(--ink);border:1px solid #c9d6ea;padding:8px 14px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px}
+.seg button{background:#fff;color:var(--ink);border:1px solid #c9d6ea;padding:6px 12px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:12px}
 .seg button.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:bold}
 main{max-width:1200px;margin:auto;padding:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
 .card,.box{background:#fff;border-radius:12px;box-shadow:0 1px 3px #0001}
-.card{padding:13px;border-top:3px solid var(--pri)}
+.card{padding:11px;border-top:3px solid var(--pri)}
 .card.g{border-color:var(--ok)}.card.w{border-color:var(--warn)}.card.b{border-color:var(--bad)}
 .card .l{color:var(--mut);font-size:12px}.card .v{font-size:23px;font-weight:bold;margin-top:3px}.card .s{font-size:11px;color:var(--mut)}
 .tap{cursor:pointer;transition:transform .1s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
 .tap:active{transform:scale(.98)}.tap:hover{box-shadow:0 2px 8px #0a7ea426}
 .tap.on{box-shadow:0 0 0 2px #0a7ea4}
 .tap .more{display:block;font-style:normal;color:#0a7ea4;margin-top:5px;font-size:11px}
-.drill{background:#fff;border-radius:12px;box-shadow:0 1px 3px #0001;border-top:3px solid #0a7ea4;padding:14px;margin:0 0 12px}
+.drill{background:#fff;border-radius:12px;box-shadow:0 1px 3px #0001;border-top:3px solid #0a7ea4;padding:12px;margin:0 0 12px}
 .drill .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .drill h2{margin:0 0 2px;font-size:15px}.drill .note{margin:0 0 10px}
 .drill .dx{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:#0a5f7d;padding:0 4px}
 .drill .sub{font-size:12px;color:var(--mut);margin:12px 0 6px}
-.box{padding:14px;margin-bottom:12px}
+.box{padding:12px;margin-bottom:12px}
 .box h2{margin:0 0 4px;font-size:15px}.note{color:var(--mut);font-size:12px;margin:0 0 10px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
 .bar{background:#e8ebf4;border-radius:6px;height:12px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--pri)}.bar.big{height:22px}
@@ -413,19 +413,22 @@ h2,h3{font-size:calc(var(--fs) + 2px);line-height:1.6}
 
 /* موبایل (آیفون و گوشی‌ها) */
 @media(max-width:700px){
-:root{--sbw:100px;--gap:10px;--pad:10px;--fs:12px;--fs-s:10px;--fs-l:11px;--h1:15px;--vbig:22px;--vmid:18px}
-header{padding:10px 6px!important;gap:8px!important}
-.logo{padding:5px!important}.logo img{height:32px!important}
-.logo>div,.lft .ctrl label{font-size:9px!important;white-space:normal!important}
-.brand h1{font-size:11px!important;line-height:1.5}.brand .sub{display:none}
-.lft .ctrl{padding:4px 6px!important}
-.lft .ctrl select{font-size:11px!important;min-height:28px!important;padding:0 2px}
-.lft>.gear{height:34px!important}
-nav button{height:auto!important;min-height:34px;font-size:10.5px!important;line-height:1.35;padding:6px 20px 6px 4px!important;white-space:normal!important;text-align:right}
-nav button::before{right:6px!important;width:7px!important;height:7px!important}
+:root{--sbw:90px;--gap:8px;--pad:8px;--fs:11px;--fs-s:9px;--fs-l:10px;--h1:14px;--vbig:20px;--vmid:16px}
+header{padding:8px 4px!important;gap:6px!important}
+.logo{padding:3px!important}.logo img{height:28px!important}
+.logo>div,.lft .ctrl label{font-size:8px!important;white-space:normal!important}
+.brand h1{font-size:10px!important;line-height:1.5}.brand .sub{display:none}
+.lft .ctrl{padding:3px 5px!important}
+.lft .ctrl select{font-size:10px!important;min-height:26px!important;padding:0 2px}
+.lft>.gear{height:32px!important}
+nav button{height:auto!important;min-height:32px;font-size:10px!important;line-height:1.35;padding:5px 18px 5px 4px!important;white-space:normal!important;text-align:right}
+nav button::before{right:5px!important;width:6px!important;height:6px!important}
 .ov-r1,.ov-r2,.ov-st .grid,.stat-row,.grid,.two{grid-template-columns:1fr!important}
 .ov-st .grid{grid-template-columns:1fr 1fr!important}
-.pg-head h1{font-size:15px!important}
+.pg-head h1{font-size:14px!important}
+.ctrl input[type=number]{width:60px!important}
+.btn{padding:5px 8px!important;font-size:10px!important}
+.seg button{padding:5px 10px!important;font-size:11px!important}
 }
 /* تبلت ۱۰ تا ۱۲ اینچ */
 @media(min-width:701px) and (max-width:2500px){
@@ -2691,13 +2694,13 @@ function trackHtml(O){
   const cell=(x,k)=>{const l=trLvl(x),ok=l>k,cur=l===k+1,idx=O.tr.indexOf(x);
     if(TREDIT){
       const mv=k>0&&k<5?(stM(x,k)||''):'',bg=cur?'background:#eaf6ee':'',dateDisplay=k>0&&stD(x,k)?`<div style="font-size:9px;color:#888;margin-top:3px;direction:ltr">${fa(String(stD(x,k)).slice(5))}</div>`:'';
-      return k===0?`<td style="text-align:center;${bg}">${x.ord?fm(x.ord):'—'}</td>`:`<td style="text-align:center;padding:8px 4px;${bg}"><input type="number" min="0" step="0.01" class="tr_sm" data-i="${idx}" data-k="${k}" value="${mv}" placeholder="متر" style="width:100%;max-width:110px;padding:6px 4px;font-size:12px;font-weight:500;border:2px solid #cfd6e4;border-radius:6px;text-align:center;box-sizing:border-box">${dateDisplay}${k===4&&ok?`<button class="tr_fe" data-i="${idx}" style="border:0;background:#eef3fb;border-radius:6px;font-size:10px;padding:4px 6px;margin-top:4px;width:100%;cursor:pointer;font-weight:500">✎ تلف</button>`:''}</td>`}
+      return k===0?`<td style="text-align:center;${bg}">${x.ord?fm(x.ord):'—'}</td>`:`<td style="text-align:center;padding:5px 3px;${bg}"><input type="number" min="0" step="0.01" class="tr_sm" data-i="${idx}" data-k="${k}" value="${mv}" placeholder="متر" style="width:100%;max-width:85px;padding:4px 3px;font-size:11px;font-weight:500;border:2px solid #cfd6e4;border-radius:6px;text-align:center;box-sizing:border-box">${dateDisplay}${k===4&&ok?`<button class="tr_fe" data-i="${idx}" style="border:0;background:#eef3fb;border-radius:6px;font-size:9px;padding:3px 5px;margin-top:3px;width:100%;cursor:pointer;font-weight:500">✎ تلف</button>`:''}</td>`}
     const pend=Math.max(0,(+x.ord||0)-(+x.fm||0)-(+x.ls||0)),ex5=(x.fm&&pend>0?'<div style="font-size:8px;color:#b45309">مانده '+fm(pend)+'</div>':'')+(x.ls>0?'<div style="font-size:8px;color:#c0392b">تلف '+fm(+x.ls)+'</div>':'');
     const t=k===0?(x.ord?fm(x.ord):'✓'):k===4&&ok?(x.fm?(x.xo&&x.xo.length?fm(x.fm)+' ← '+fm(trRem(x))+'<div style="font-size:8px;color:#64748b">'+fa(x.xo.length)+' بار</div>':fm(x.fm))+ex5:'✓'):(k>0&&k<5&&stM(x,k)>0?fm(stM(x,k)):'✓');
     const sdv=k>0&&stD(x,k)?`<div style="font-size:8px;font-weight:400;color:#64748b;direction:ltr">${fa(String(stD(x,k)).slice(5))}</div>`:'';
     return `<td style="text-align:center;${cur?'background:#eaf6ee;font-weight:700':''};color:${ok?'#1e8449':'#cbd5e1'}">${ok?t+sdv:'·'}</td>`};
-  const rows=items.map(({x})=>`<tr><td dir="ltr" style="text-align:right;font-size:11px;white-space:nowrap"><b>${esc(x.c)}</b>${TREDIT?`<br><input class="tr_dte" data-i="${O.tr.indexOf(x)}" value="${esc(x.dt||'')}" placeholder="yyyy/mm/dd" dir="ltr" style="width:92px;font-size:11px;padding:2px 4px;border:1px solid #cfd6e4;border-radius:6px;font-family:inherit">`:`<div style="font-size:9px;color:#64748b">${esc(x.dt||'—')}</div>`}</td>${[0,1,2,3,4].map(k=>cell(x,k)).join('')}${TREDIT?`<td style="text-align:center"><button class="tr_del" data-i="${O.tr.indexOf(x)}" style="border:0;background:#fdecea;color:#c0392b;border-radius:8px;padding:4px 8px;font-size:14px">🗑</button></td>`:''}</tr>`).join('');
-  return `${bar}${exf}${add}${items.length?`<div class="wrap"><table class="bt" style="font-size:10px;table-layout:auto;width:100%;border-collapse:collapse"><tr><th style="width:20%;min-width:120px">کد</th>${TSH.map((t,i)=>`<th style="text-align:center;font-size:10px;padding:6px 2px;min-width:${TREDIT?'130px':'80px'};white-space:nowrap">${t}</th>`).join('')}${TREDIT?'<th style="width:50px"></th>':''}</tr>${rows}</table></div><p class="note" style="margin-top:6px">${TREDIT?'<strong>ویرایش:</strong> متراژ هر مرحله را در کادر ورود کنید. تاریخ خودکار ثبت می‌شود. برای انبار، دکمه «✎ تلف» را بزنید.':'<strong>نمایش:</strong> ستون سبز مرحلهٔ فعلی هر کد است. برای ویرایش و حذف، دکمهٔ «ویرایش» را انتخاب کنید.'}</p>`:'<p class="note">هنوز کدی برای پیگیری اضافه نشده.</p>'}
+  const rows=items.map(({x})=>`<tr><td dir="ltr" style="text-align:right;font-size:10px;white-space:nowrap;padding:5px 3px"><b>${esc(x.c)}</b>${TREDIT?`<br><input class="tr_dte" data-i="${O.tr.indexOf(x)}" value="${esc(x.dt||'')}" placeholder="yyyy/mm/dd" dir="ltr" style="width:85px;font-size:10px;padding:2px 3px;border:1px solid #cfd6e4;border-radius:6px;font-family:inherit">`:`<div style="font-size:8px;color:#64748b">${esc(x.dt||'—')}</div>`}</td>${[0,1,2,3,4].map(k=>cell(x,k)).join('')}${TREDIT?`<td style="text-align:center;padding:5px 3px"><button class="tr_del" data-i="${O.tr.indexOf(x)}" style="border:0;background:#fdecea;color:#c0392b;border-radius:8px;padding:3px 6px;font-size:13px">🗑</button></td>`:''}</tr>`).join('');
+  return `${bar}${exf}${add}${items.length?`<div class="wrap"><table class="bt" style="font-size:9px;table-layout:auto;width:100%;border-collapse:collapse"><tr><th style="width:20%;min-width:95px;padding:4px 2px;font-size:9px">کد</th>${TSH.map((t,i)=>`<th style="text-align:center;font-size:9px;padding:4px 2px;min-width:${TREDIT?'100px':'60px'};white-space:nowrap">${t}</th>`).join('')}${TREDIT?'<th style="width:40px;padding:4px 2px"></th>':''}</tr>${rows}</table></div><p class="note" style="margin-top:6px">${TREDIT?'<strong>ویرایش:</strong> متراژ هر مرحله را در کادر ورود کنید. تاریخ خودکار ثبت می‌شود. برای انبار، دکمه «✎ تلف» را بزنید.':'<strong>نمایش:</strong> ستون سبز مرحلهٔ فعلی هر کد است. برای ویرایش و حذف، دکمهٔ «ویرایش» را انتخاب کنید.'}</p>`:'<p class="note">هنوز کدی برای پیگیری اضافه نشده.</p>'}
   ${doneH}
   <div class="note" style="margin-top:6px">${esc(ORDMSG)}</div>`;
 }
