@@ -1557,7 +1557,7 @@ function pgData(){
     return {s,tot:s.acc?s.acc.tot:0,amt,cnt:ords.size,first,last:s.ld||'',mo:s.acc?s.acc.mo:Array(13).fill(0)}});
   L.sort((a,b)=>b.tot-a.tot);return L}
 function viewPg(){
-  const L=pgData(),rl=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'٬').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]),jd=iso=>{if(!iso)return '—';const[y,m,d]=iso.split('-').map(Number),j=g2j(y,m,d);return fa(j[0])+'/'+fa(String(j[1]).padStart(2,'0'))+'/'+fa(String(j[2]).padStart(2,'0'))};
+  const L=pgData(),rl=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'٬').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]),jd=iso=>{if(!iso)return '—';const[y,m,d]=iso.split('-').map(Number),j=g2j(y,m,d);const fd=s=>String(s).replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[c]);return fd(j[0])+'/'+fd(String(j[1]).padStart(2,'0'))+'/'+fd(String(j[2]).padStart(2,'0'))};
   if(!ACC)return '<div class="box"><h2>فروش از پیج</h2><p class="note">ابتدا فایل حسابداری را بارگذاری کنید.</p></div>';
   if(!L.length)return `<div class="box"><h2>فروش از پیج</h2><p class="note">هنوز مشتری‌ای با برچسب پیج نشانه نشده. به «لیست پخش کالیته» برو، حالت ویرایش را بزن و جلوی هر مشتری که از پیج آمده تیک «📸 پیج» را بزن.</p></div>`;
   const buyers=L.filter(x=>x.tot>0),tm=L.reduce((a,x)=>a+x.tot,0),ta=L.reduce((a,x)=>a+x.amt,0);
@@ -2115,7 +2115,7 @@ function yBars(L,vals,unit){
   const W=720,H=270,pl=10,pb=44,pt=26,n=L.length,bw=(W-pl*2)/n,mx=Math.max(1,...vals)*1.1;
   return `<svg class="lc" viewBox="0 0 ${W} ${H}" role="img">${L.map((o,i)=>{
     const h=(vals[i]/mx)*(H-pb-pt),x=pl+i*bw+bw*.18,w=bw*.64,y=H-pb-h;
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${YCOL[i%8]}" ${o.partial?'fill-opacity=".35" stroke-dasharray="5 3" stroke="'+YCOL[i%8]+'" stroke-width="2"':''}/><text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="bold">${fa(Math.round(vals[i]))}</text><text x="${x+w/2}" y="${H-24}" text-anchor="middle" font-size="12">${yname(o).split(' ')[0]}</text>${o.partial?`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="#b45309">ناتمام تا ${MONTHS[o.upto-1]}</text>`:''}`}).join('')}</svg>`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${YCOL[i%8]}" ${o.partial?'fill-opacity=".35" stroke-dasharray="5 3" stroke="'+YCOL[i%8]+'" stroke-width="2"':''}><title>${yname(o)}: ${fm(vals[i])} متر</title></rect><text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="bold">${fa(Math.round(vals[i]))}</text><text x="${x+w/2}" y="${H-24}" text-anchor="middle" font-size="12">${yname(o).split(' ')[0]}</text>${o.partial?`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="#b45309">ناتمام تا ${MONTHS[o.upto-1]}</text>`:''}`}).join('')}</svg>`;
 }
 function yLines(L){
   const W=720,H=320,pl=48,pr=16,pt=16,pb=36;
@@ -2124,7 +2124,7 @@ function yLines(L){
   let g='';for(let i=0;i<=4;i++){const v=top*i/4,y=ys(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#e6e9f2"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11">${fa(Math.round(v))}</text>`}
   const lab=MONTHS.map((m,i)=>`<text x="${xs(i)}" y="${H-12}" text-anchor="middle" font-size="11">${m.slice(0,4)}</text>`).join('');
   const body=L.map((o,i)=>{const pts=o.mo.slice(0,o.upto).map((v,k)=>[xs(k),ys(v)]);
-    return `<polyline fill="none" stroke="${YCOL[i%8]}" stroke-width="${o.partial?3.2:2}" ${o.partial?'':'stroke-opacity=".8"'} points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`+pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${YCOL[i%8]}"><title>${yname(o)} - ${MONTHS[k]}: ${fa(Math.round(o.mo[k]))}</title></circle>`).join('')}).join('');
+    return `<polyline fill="none" stroke="${YCOL[i%8]}" stroke-width="${o.partial?3.2:2}" ${o.partial?'':'stroke-opacity=".8"'} points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`+pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${YCOL[i%8]}"><title>${yname(o)} - ${MONTHS[k]}: ${fm(o.mo[k])} متر</title></circle>`).join('')}).join('');
   const leg=`<div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0;font-size:12px">${L.map((o,i)=>`<span><i style="display:inline-block;width:14px;height:4px;background:${YCOL[i%8]};vertical-align:middle;margin-left:4px"></i>${yname(o)}</span>`).join('')}</div>`;
   return leg+`<svg class="lc" viewBox="0 0 ${W} ${H}" role="img">${g}${lab}${body}</svg>`;
 }
@@ -2152,7 +2152,7 @@ function yFc(L){
   let g='';for(let i=0;i<=4;i++){const v=top*i/4,y=ys(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#e6e9f2"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11">${fa(Math.round(v))}</text>`}
   let bars='',lab='';
   pts.forEach((p,i)=>{const x=pl+i*bw,h=H-pb-ys(p.v);
-    bars+=`<rect x="${x+1}" y="${ys(p.v)}" width="${Math.max(1,bw-2)}" height="${Math.max(0,h)}" rx="1.5" fill="${p.f?'#f59e0b':YCOL[L.findIndex(o=>o.y===p.y)%8]}" ${p.f?'fill-opacity=".55" stroke="#f59e0b" stroke-dasharray="3 2"':''}><title>${p.y} ${MONTHS[p.k]}: ${fa(Math.round(p.v))}${p.f?' (پیش‌بینی)':''}</title></rect>`;
+    bars+=`<rect x="${x+1}" y="${ys(p.v)}" width="${Math.max(1,bw-2)}" height="${Math.max(0,h)}" rx="1.5" fill="${p.f?'#f59e0b':YCOL[L.findIndex(o=>o.y===p.y)%8]}" ${p.f?'fill-opacity=".55" stroke="#f59e0b" stroke-dasharray="3 2"':''}><title>${String(p.y).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])} ${MONTHS[p.k]}: ${fm(p.v)} متر${p.f?' (پیش‌بینی)':''}</title></rect>`;
     if(p.k===0){lab+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${H-pb}" stroke="#cbd5e1" stroke-dasharray="2 3"/><text x="${x+bw*6}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="700">${fa(p.y)}</text>`}});
   // chart 2: cumulative
   const cum=a=>{let s=0;return a.map(v=>s+=v)};
@@ -2191,7 +2191,7 @@ function viewYears(){
   if(sub==='trend'){
     const prev=L.length>1?L[L.length-2]:null,best=L.filter(o=>!o.partial).sort((a,b)=>tot(b)-tot(a))[0];
     body=`<div class="cards"><div class="card"><div class="l">${yname(cur)} تا ${MONTHS[up-1]}</div><div class="v">${fm(per(cur))}</div><div class="s">متر</div></div>
-    ${L.length>1?`<div class="card b" style="grid-column:1/-1"><div class="l">${yname(cur)} تا ${MONTHS[up-1]} نسبت به سال‌های قبل</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px">${L.slice(0,-1).map(o=>{const v=ypct(per(cur),per(o));return `<div style="aspect-ratio:1;border:1px solid #e2e8f0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;background:#fff"><div style="font-size:12px;color:#64748b">همین بازه در ${yname(o).split(' ')[0]}</div><div style="font-weight:bold;font-size:15px;margin:4px 0">${fm(per(o))}</div><div style="font-size:12px">${v==null?'—':ychg(v)}</div></div>`}).join('')}</div></div>`:''}
+    ${L.length>1?`<div class="card b" style="grid-column:1/-1"><div class="l">${yname(cur)} تا ${MONTHS[up-1]} نسبت به سال‌های قبل</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px">${L.slice(0,-1).map(o=>{const v=ypct(per(cur),per(o));return `<div class="clk" data-ycmp="${o.y}" style="aspect-ratio:1;border:1px solid #e2e8f0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;background:#fff;cursor:pointer;transition:all .2s" onmouseover="this.style.boxShadow=\'0 4px 12px rgba(0,0,0,0.15)\'" onmouseout="this.style.boxShadow=\'\'"><div style="font-size:12px;color:#64748b">همین بازه در ${yname(o).split(' ')[0]}</div><div style="font-weight:bold;font-size:15px;margin:4px 0">${fm(per(o))}</div><div style="font-size:12px">${v==null?'—':ychg(v)}</div></div>`}).join('')}</div></div>`:''}
     ${best?`<div class="card w"><div class="l">بهترین سال کامل</div><div class="v">${yname(best)}</div><div class="s">${fm(tot(best))} متر</div></div>`:''}</div>
     <div class="box"><h2>متراژ فروش هر سال</h2>${yBars(L,L.map(tot))}${note}</div>
     <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">کل سال (متر)</th><th class="n">تا ${MONTHS[up-1]}</th><th class="n">تغییر در همین بازه</th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
@@ -2253,6 +2253,54 @@ function viewCodes(){
   return cards+seg+body;
 }
 function modal(h){$('guide').innerHTML=`<div class="pn"><button class="x" data-x aria-label="بستن">×</button>${h}</div>`;$('guide').classList.add('on')}
+function yearCompare(y){
+  const target=L.find(o=>o.y===y);
+  if(!target)return;
+  const curPer=per(cur),tarPer=per(target);
+  const pct=ypct(curPer,tarPer);
+  
+  // Calculate metrics for both years
+  const curTot=tot(cur),tarTot=tot(target);
+  const curNC=nc(cur),tarNC=nc(target);
+  const curNK=nk(cur),tarNK=nk(target);
+  const curRet=rt(cur),tarRet=rt(target);
+  
+  const pctTot=curTot&&tarTot?Math.round((curTot-tarTot)/tarTot*100):null;
+  const pctNC=curNC&&tarNC?Math.round((curNC-tarNC)/tarNC*100):null;
+  const pctNK=curNK&&tarNK?Math.round((curNK-tarNK)/tarNK*100):null;
+  const pctRet=tarRet?Math.round((curRet-tarRet)/tarRet*100):null;
+  
+  const metric=(label,curVal,tarVal,pct,unit='')=>{
+    const chg=pct!=null?`<span style="color:${pct>=0?'#10b981':'#ef4444'}">${pct>0?'+':''}${String(pct).replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[c])}٪</span>`:'—';
+    return `<tr><td style="padding:8px;border-bottom:1px solid #e2e8f0">${label}</td><td style="padding:8px;text-align:center;border-bottom:1px solid #e2e8f0"><b>${fm(curVal)}${unit}</b></td><td style="padding:8px;text-align:center;border-bottom:1px solid #e2e8f0">${fm(tarVal)}${unit}</td><td style="padding:8px;text-align:center;border-bottom:1px solid #e2e8f0">${chg}</td></tr>`;
+  };
+  
+  modal(`<h3>مقایسه ${yname(cur)} با ${yname(target)}</h3>
+  <p class="note">مقایسه دوره ${MONTHS[0]} تا ${MONTHS[up-1]}</p>
+  <div style="margin:20px 0">
+    <table style="width:100%;border-collapse:collapse">
+      <tr style="background:#f8fafc">
+        <th style="padding:10px;text-align:right;border-bottom:2px solid #cbd5e1">شاخص</th>
+        <th style="padding:10px;text-align:center;border-bottom:2px solid #cbd5e1">${yname(cur).split(' ')[0]}</th>
+        <th style="padding:10px;text-align:center;border-bottom:2px solid #cbd5e1">${yname(target).split(' ')[0]}</th>
+        <th style="padding:10px;text-align:center;border-bottom:2px solid #cbd5e1">تغییر</th>
+      </tr>
+      ${metric('فروش متراژی',curPer,tarPer,pct,' متر')}
+      ${metric('کل فروش سالانه',curTot,tarTot,pctTot,' متر')}
+      ${metric('تعداد مشتریان',curNC,tarNC,pctNC,'')}
+      ${metric('تعداد کدها',curNK,tarNK,pctNK,'')}
+      ${metric('مرجوعی',Math.abs(curRet),Math.abs(tarRet),pctRet,' متر')}
+    </table>
+  </div>
+  <div style="margin-top:20px">
+    <h4>بهترین کدها در ${yname(target).split(' ')[0]}</h4>
+    ${codeBlock(target.co,target.mx,'کدهای برتر')}
+  </div>
+  <div style="margin-top:20px">
+    <h4>بهترین مشتریان در ${yname(target).split(' ')[0]}</h4>
+    ${custBlock(target.cu,target.mx,'مشتریان برتر')}
+  </div>`);
+}
 function codeProfile(k){
   const o=ACC.code[k];if(!o)return;const mx=ACC.maxM;
   const cu=Object.entries(o.cu).filter(([,v])=>v!==0).sort((a,b)=>b[1]-a[1]),top=cu[0]?cu[0][1]:1;
@@ -2873,7 +2921,8 @@ $('app').addEventListener('click',e=>{
   if(rs){S.rsub=rs.dataset.rsub;draw();return}
   if(ev&&!e.target.closest('[data-shop]')){evProfile(ev.dataset.evk);return}
   const bt=e.target.closest('[data-bolt]');if(bt){boltModal(bt.dataset.bolt);return}
-  const c=e.target.closest('[data-code]'),s=e.target.closest('[data-shop]'),u=e.target.closest('[data-cust]'),k=e.target.closest('[data-ksub]'),ys=e.target.closest('[data-ysub]'),yy=e.target.closest('[data-ysel]');
+  const c=e.target.closest('[data-code]'),s=e.target.closest('[data-shop]'),u=e.target.closest('[data-cust]'),k=e.target.closest('[data-ksub]'),ys=e.target.closest('[data-ysub]'),yy=e.target.closest('[data-ysel]'),ycmp=e.target.closest('[data-ycmp]');
+  if(ycmp){yearCompare(+ycmp.dataset.ycmp);return}
   if(ys){S.ysub=ys.dataset.ysub;draw();return}
   if(yy){S.ysel=+yy.dataset.ysel;draw();return}
   if(k){S.ksub=k.dataset.ksub;draw();return}
