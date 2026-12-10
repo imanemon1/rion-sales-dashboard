@@ -785,6 +785,7 @@ function whBuild(rows){
   const K=s=>String(s==null?'':s).replace(/\u064A/g,'\u06CC').replace(/\u0643/g,'\u06A9').trim();
   const stk={};STK.forEach(x=>{stk[K(x.c)]=x});
   const W={waste:Array(8).fill(0),extra:Array(8).fill(0),fac:{paya:{m:0,v:0,n:{}},delvan:{m:0,v:0,n:{}}},n:0};
+  const _bal={};
   rows.forEach(r=>{
     if(r.length<13||!K(r[3])||!K(r[11]))return;
     const q=parseFloat(r[4]),m=parseInt(r[11])-1;
@@ -797,12 +798,26 @@ function whBuild(rows){
       const F=W.fac[f];F.m+=q;const p=(stk[c]&&stk[c].p)||0;F.v+=q*p;
       const d=F.n[c]||(F.n[c]=[0,0]);d[0]+=q;if(q>0)d[1]++;W.n++;
     }
+    if(r.length>=7&&K(r[3])&&K(r[5])){
+      const bal=parseFloat(r[6]);
+      if(!isNaN(bal))_bal[(K(r[3]),K(r[5]))]=bal;
+    }
   });
   for(const F of Object.values(W.fac)){
     F.top=Object.entries(F.n).filter(([k,v])=>v[0]>0).map(([k,v])=>[k,Math.round(v[0]*10)/10,v[1]]).sort((a,b)=>b[1]-a[1]).slice(0,8);
     delete F.n;F.m=Math.round(F.m*10)/10;F.v=Math.round(F.v);
   }
   W.tot=rows.length;W.waste=W.waste.map(x=>Math.round(x*10)/10);W.extra=W.extra.map(x=>Math.round(x*10)/10);
+  const newBolt={};
+  for(const [k,v] of Object.entries(_bal)){
+    const[c,tr]=k.split(',');
+    if(v>0.0001){
+      if(!newBolt[c])newBolt[c]=[];
+      newBolt[c].push([isNaN(tr)?tr:parseInt(tr),Math.round(v*10)/10]);
+    }
+  }
+  for(const l of Object.values(newBolt))l.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  Object.assign(BOLT,newBolt);
   return W;
 }
 const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
