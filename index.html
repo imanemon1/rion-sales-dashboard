@@ -2774,7 +2774,7 @@ function trackHtml(O){
   const F=S.sf||'paya';
   if(F==='other')return '<p class="note">پیگیری سفارش فقط برای پایا و دلوان است.</p>';
   const fn=SFAC.find(f=>f[0]===F)[2];
-  const items=O.tr.map((x,i)=>({x,i})).filter(o=>o.x.g===F&&!o.x.done),doneL=O.tr.filter(x=>x.g===F&&x.done),at5=O.tr.filter(x=>x.g===F&&trLvl(x)===5);
+  const items=O.tr.map((x,i)=>({x,i})).filter(o=>{const stk=STK.find(s=>s.c===o.x.c);const isPD=stk&&stk.g&&(/PAYA/i.test(stk.g)||/DELVAN/i.test(stk.g));return o.x.g===F&&!o.x.done&&isPD}),doneL=O.tr.filter(x=>{const stk=STK.find(s=>s.c===x.c);const isPD=stk&&stk.g&&(/PAYA/i.test(stk.g)||/DELVAN/i.test(stk.g));return x.g===F&&x.done&&isPD}),at5=O.tr.filter(x=>{const stk=STK.find(s=>s.c===x.c);const isPD=stk&&stk.g&&(/PAYA/i.test(stk.g)||/DELVAN/i.test(stk.g));return x.g===F&&trLvl(x)===5&&isPD});
   const used=new Set(O.tr.filter(x=>x.g===F).map(x=>x.c));
   const codes=[...new Set(STK.filter(x=>fn(x.g||'')).map(x=>x.c))].sort((p,q)=>p.localeCompare(q,'en',{numeric:true}));
   const inp='box-sizing:border-box;padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;font-size:16px;min-width:0';
