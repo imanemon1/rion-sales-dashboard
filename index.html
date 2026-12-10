@@ -2663,7 +2663,8 @@ function listBody(){
   const rows=[].concat(stkRows('paya'),stkRows('delvan')).map(x=>{
     const fk=x.g&&/DELVAN/i.test(x.g)?'delvan':'paya',t=O.tr.filter(r=>r.c===x.c&&r.g===fk).pop();
     const l0=t?trLvl(t):0,l=l0===6?0:l0;
-    return {...x,fac:x.g&&/DELVAN/i.test(x.g)?'delvan':'paya',l,dt:t&&t.dt||'',sd:l===1?(t&&t.dt||''):(t&&t.sd&&t.sd[l]||''),fm:t&&l0===5?trRem(t):0,fo:t&&t.fm||0,to:t&&+t.ord||0,tr:!!t&&l0!==6};
+    const isPD=x.g&&(/PAYA/i.test(x.g)||/DELVAN/i.test(x.g));
+    return {...x,fac:x.g&&/DELVAN/i.test(x.g)?'delvan':'paya',l,dt:t&&t.dt||'',sd:l===1?(t&&t.dt||''):(t&&t.sd&&t.sd[l]||''),fm:t&&l0===5?trRem(t):0,fo:t&&t.fm||0,to:t&&+t.ord||0,tr:!!t&&l0!==6&&isPD};
   });
   const ST=[['ثبت نشده',0,'#6b7280'],...TSH.map((n,i)=>[n,i+1,['#b9770e','#2563eb','#7c3aed','#0a8f5b','#1e8449'][i]])];
   window.LV_ROWS=rows;window.LV_ST=ST;const cnt=l=>rows.filter(x=>x.l===l).length;
@@ -2918,7 +2919,7 @@ $('wfile').onchange=async e=>{
   try{
     const W=whBuild(whParseXml(await f.text()));
     if(!W.n)alert('هیچ ردیف ضایعات، اضافه طاقه یا خرید در این فایل پیدا نشد.');
-    else{W.up=new Date().toLocaleDateString('fa-IR')+' · '+f.name;WH=W;localStorage.setItem('rionWH',JSON.stringify(W));alert('✔ اکسل انبار ذخیره شد ('+fa(W.n)+' ردیف استفاده‌شد)');draw()}
+    else{W.up=new Date().toLocaleDateString('fa-IR')+' · '+f.name;WH=W;localStorage.setItem('rionWH',JSON.stringify(W));syncStkGroups();alert('✔ اکسل انبار ذخیره شد ('+fa(W.n)+' ردیف استفاده‌شد)');draw()}
   }catch(err){alert('خطا در خواندن فایل: '+err.message)}
   e.target.value='';
 };
