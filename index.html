@@ -2143,6 +2143,9 @@ function yearsList(){
   return L.sort((a,b)=>a.y-b.y);
 }
 const ysum=(a,n)=>a.slice(0,n).reduce((x,v)=>x+v,0);
+/* «تا همین امروز»: آخرین ماهی که در فایل آپلودشده داده دارد (خودش هم حساب می‌شود) */
+const uptoOf=o=>o.partial?Math.max(1,Math.min(12,o.upto||1)):12;
+const lastM=o=>MONTHS[uptoOf(o)-1];
 const ypct=(a,b)=>b?((a-b)/Math.abs(b)*100):null;
 const ychg=v=>v==null?'—':`<b style="color:${v>=0?'#16a34a':'#dc2626'}" dir="ltr">${v>=0?'+':''}${fa(Math.round(v*10)/10)}٪</b>`;
 const ylab=o=>fa(o.y).replace(/٬/g,'')+(o.partial?' (ناتمام)':'');
@@ -2171,7 +2174,7 @@ function yTop(map,n,tot){
 }
 function yFc(L){
   const cur=L[L.length-1],full=L.slice(0,-1).filter(o=>!o.partial).slice(-3);
-  const base=cur.partial?Math.max(cur.upto-1,0):cur.upto;
+  const base=uptoOf(cur); // همان «تا همین امروز» تب «روند سالانه»
   const fcm=Array(12).fill(null);let ratio=1,lo=1,hi=1,ok=false;
   if(full.length&&base>0){
     const rs=full.map(o=>{const s=ysum(o.mo,base);return s>0?ysum(cur.mo,base)/s:null}).filter(x=>x!=null);
@@ -2207,9 +2210,9 @@ function yFc(L){
   const lastY=L[L.length-2]||null;
   const prevTot=lastY?ysum(lastY.mo,12):0;
   const prevPer=lastY?ysum(lastY.mo,base):0;
-  const cards=ok?`<div class="cards"><div class="card"><div class="l">پیش‌بینی کل ${yname(cur).split(' ')[0]}</div><div class="v">${fm(est)}</div><div class="s">متر</div></div>
+  const cards=ok?`<div class="cards"><div class="card"><div class="l">پیش‌بینی کل ${yname(cur).split(' ')[0]}</div><div class="v">${fm(est)}</div><div class="s">متر — ${MONTHS[Math.max(base-1,0)]} قطعی، بقیه برآورد</div></div>
    <div class="card"><div class="l">بازه محتمل</div><div class="v" style="font-size:16px">${fm(estLo)} تا ${fm(estHi)}</div><div class="s">متر</div></div>
-   <div class="card"><div class="l">همین بازه سال قبل (${MONTHS[Math.max(base-1,0)]})</div><div class="v">${fm(prevPer)}</div><div class="s">${prevPer?ychg(ypct(done,prevPer)):'—'}</div></div>
+   <div class="card"><div class="l">همین بازه سال قبل — ${MONTHS[0]} تا آخر ${MONTHS[Math.max(base-1,0)]}</div><div class="v">${fm(prevPer)}</div><div class="s">${prevPer?ychg(ypct(done,prevPer)):'—'}</div></div>
    ${prevTot?`<div class="card"><div class="l">نسبت پیش‌بینی به کل سال قبل</div><div class="v">${ychg(ypct(est,prevTot))}</div><div class="s">${fm(prevTot)} متر</div></div>`:''}</div>`:'<p class="note">برای پیش‌بینی داده‌ی کافی نیست.</p>';
   return `${cards}
   <div class="box"><h2>روند ماهانه از ${fa(L[0].y)} تا امروز + پیش‌بینی</h2><p class="note">ستون‌های نارنجی پیش‌بینی ماه‌های باقی‌مانده است. برای دیدن همه‌ی ماه‌ها نمودار را به چپ و راست بکشید.</p><div style="overflow-x:auto;direction:ltr"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="font-family:inherit">${g}${bars}${lab}</svg></div></div>
@@ -2218,22 +2221,22 @@ function yFc(L){
 }
 function viewYears(){
   const L=yearsList();if(!L.length)return `<div class="box"><h2>مقایسه سال‌ها</h2><p class="note">داده‌ی سال‌های قبل پیدا نشد.</p></div>`;
-  const sub=S.ysub||'trend',cur=L[L.length-1],up=cur.partial?cur.upto:12;
+  const sub=S.ysub||'trend',cur=L[L.length-1],up=uptoOf(cur);
   if(!S.ysel||!L.some(o=>o.y===S.ysel))S.ysel=cur.y;
   const sel=L.find(o=>o.y===S.ysel);
   const tot=o=>ysum(o.mo,12),per=o=>ysum(o.mo,up),rt=o=>ysum(o.ret,12),gross=o=>tot(o)-rt(o);
   const nc=o=>Object.values(o.cu).filter(u=>u[0]>0).length,nk=o=>Object.values(o.co).filter(v=>v>0).length;
   const tabs=[['trend','روند سالانه'],['month','ماه به ماه'],['cust','مشتری‌ها'],['code','کدها'],['ret','برگشتی'],['tier','سطح مشتری'],['fc','روند و پیش‌بینی']];
   const seg=`<div class="seg">${tabs.map(([k,t])=>`<button class="${sub===k?'on':''}" data-ysub="${k}">${t}</button>`).join('')}</div>`;
-  const note=cur.partial?`<p class="note">سال ${yname(cur).split(' ')[0]} ناتمام است و فقط تا ${MONTHS[up-1]} دارد. ستون «تا ${MONTHS[up-1]}» همه‌ی سال‌ها را تا همین ماه می‌شمارد تا مقایسه عادلانه باشد.</p>`:'';
+  const note=cur.partial?`<p class="note">فایل آپلودشده تا آخر ${MONTHS[up-1]} داده دارد. هر جا «همین بازه» می‌بینی یعنی ${MONTHS[0]} تا آخر ${MONTHS[up-1]} — همان بازه در همه‌ی سال‌ها، و ${MONTHS[up-1]} امسال هم حساب می‌شود تا عدد با آخرین آپدیت تو یکی باشد.</p>`:'';
   let body='';
   if(sub==='trend'){
     const prev=L.length>1?L[L.length-2]:null,best=L.filter(o=>!o.partial).sort((a,b)=>tot(b)-tot(a))[0];
-    body=`<div class="cards"><div class="card"><div class="l">${yname(cur)} تا ${MONTHS[up-1]}</div><div class="v">${fm(per(cur))}</div><div class="s">متر</div></div>
-    ${L.length>1?`<div class="card b" style="grid-column:1/-1"><div class="l">${yname(cur)} تا ${MONTHS[up-1]} نسبت به سال‌های قبل</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px">${L.slice(0,-1).map(o=>{const v=ypct(per(cur),per(o));return `<div class="clk" data-ycmp="${o.y}" style="aspect-ratio:1;border:1px solid #e2e8f0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;background:#fff;cursor:pointer;transition:all .2s" onmouseover="this.style.boxShadow=\'0 4px 12px rgba(0,0,0,0.15)\'" onmouseout="this.style.boxShadow=\'\'"><div style="font-size:12px;color:#64748b">همین بازه در ${yname(o).split(' ')[0]}</div><div style="font-weight:bold;font-size:15px;margin:4px 0">${fm(per(o))}</div><div style="font-size:12px">${v==null?'—':ychg(v)}</div></div>`}).join('')}</div></div>`:''}
+    body=`<div class="cards"><div class="card"><div class="l">${yname(cur)} تا آخر ${MONTHS[up-1]}</div><div class="v">${fm(per(cur))}</div><div class="s">متر</div></div>
+    ${L.length>1?`<div class="card b" style="grid-column:1/-1"><div class="l">${yname(cur)} تا آخر ${MONTHS[up-1]} نسبت به سال‌های قبل</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px">${L.slice(0,-1).map(o=>{const v=ypct(per(cur),per(o));return `<div class="clk" data-ycmp="${o.y}" style="aspect-ratio:1;border:1px solid #e2e8f0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;background:#fff;cursor:pointer;transition:all .2s" onmouseover="this.style.boxShadow=\'0 4px 12px rgba(0,0,0,0.15)\'" onmouseout="this.style.boxShadow=\'\'"><div style="font-size:12px;color:#64748b">همین بازه در ${yname(o).split(' ')[0]}</div><div style="font-weight:bold;font-size:15px;margin:4px 0">${fm(per(o))}</div><div style="font-size:12px">${v==null?'—':ychg(v)}</div></div>`}).join('')}</div></div>`:''}
     ${best?`<div class="card w"><div class="l">بهترین سال کامل</div><div class="v">${yname(best)}</div><div class="s">${fm(tot(best))} متر</div></div>`:''}</div>
     <div class="box"><h2>متراژ فروش هر سال</h2>${yBars(L,L.map(tot))}${note}</div>
-    <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">کل سال (متر)</th><th class="n">تا ${MONTHS[up-1]}</th><th class="n">تغییر در همین بازه</th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
+    <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">کل سال (متر)</th><th class="n">تا آخر ${MONTHS[up-1]}</th><th class="n">تغییر در همین بازه</th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
     ${L.map((o,i)=>`<tr><td><b>${yname(o)}</b></td><td class="n">${fm(tot(o))}</td><td class="n">${fm(per(o))}</td><td class="n">${i?ychg(ypct(per(o),per(L[i-1]))):'—'}</td><td class="n">${fa(nc(o))}</td><td class="n">${fa(nk(o))}</td><td class="n">${fa(o.n)}</td><td class="n">${fm(nc(o)?tot(o)/nc(o):0)}</td><td class="n">${fm(rt(o))}</td></tr>`).join('')}</table></div></div>`;
   }else if(sub==='fc'){
     body=yFc(L);
@@ -2315,7 +2318,7 @@ function yearCompare(y){
   };
   
   modal(`<h3>مقایسه ${yname(cur)} با ${yname(target)}</h3>
-  <p class="note">مقایسه دوره ${MONTHS[0]} تا ${MONTHS[up-1]}</p>
+  <p class="note">مقایسه دوره ${MONTHS[0]} تا آخر ${MONTHS[up-1]}</p>
   <div style="margin:20px 0">
     <table style="width:100%;border-collapse:collapse">
       <tr style="background:#f8fafc">
