@@ -771,6 +771,7 @@ const bStock=c=>{const l=BOLT[bKey(c)];return l?l.reduce((a,x)=>a+x[1],0):null};
 function boltTable(c){const l=BOLT[bKey(c)];if(!l||!l.length)return '<p class="note">طاقه‌ای در انبار نیست.</p>';const tot=l.reduce((a,x)=>a+x[1],0);return `<p class="note">${fa(l.length)} طاقه · جمع ${fm(Math.round(tot*10)/10)} متر</p><div class="wrap"><table class="bt"><tr><th>#</th><th>ردیابی</th><th class="n">متراژ</th></tr>${l.map((x,i)=>`<tr><td>${fa(i+1)}</td><td>${fa(x[0])}</td><td class="n"><b>${fm(x[1])}</b></td></tr>`).join('')}</table></div>`}
 function boltModal(c){modal(`<h3 dir="ltr" style="text-align:right">${esc(c)}</h3><h4>طاقه‌های موجود در انبار</h4>${boltTable(c)}`)}
 try{const s=JSON.parse(localStorage.getItem('rionWH')||'null');if(s&&s.fac)WH=s}catch(e){}
+try{const b=JSON.parse(localStorage.getItem('rionBolt')||'null');if(b&&!Array.isArray(b)&&typeof b==='object'){for(const k of Object.keys(BOLT))delete BOLT[k];Object.assign(BOLT,b)}}catch(e){}
 function whParseXml(t){
   const dec=s=>{const d=document.createElement('textarea');d.innerHTML=s;return d.value};
   const out=[];
@@ -800,7 +801,7 @@ function whBuild(rows){
     }
     if(r.length>=7&&K(r[3])&&K(r[5])){
       const bal=parseFloat(r[6]);
-      if(!isNaN(bal))_bal[(K(r[3]),K(r[5]))]=bal;
+      if(!isNaN(bal))_bal[K(r[3])+','+K(r[5])]=bal;
     }
   });
   for(const F of Object.values(W.fac)){
@@ -817,7 +818,9 @@ function whBuild(rows){
     }
   }
   for(const l of Object.values(newBolt))l.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  for(const k of Object.keys(BOLT))delete BOLT[k];
   Object.assign(BOLT,newBolt);
+  try{localStorage.setItem('rionBolt',JSON.stringify(BOLT))}catch(e){}
   return W;
 }
 const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
@@ -1517,7 +1520,8 @@ function buildAcc(rows){
     const u=cust[c]||(cust[c]={name:c,cg:'',tot:0,act:0,amt:0,mo:Array(13).fill(0),codes:{},n:0});
     if(cg&&!u.cg)u.cg=cg;const di_=dIso(d);if(di_&&di_>(u.ld||''))u.ld=di_;u.tot+=q;u.amt+=a;u.n++;u.mo[m]+=q;if(isAct(g))u.act+=q;
     const uc=u.codes[k]||(u.codes[k]={q:0,g,mo:Array(13).fill(0)});uc.q+=q;uc.mo[m]+=q;
-    const o=code[k]||(code[k]={code:k,g,act:isAct(g),q:0,amt:0,mo:Array(13).fill(0),cu:{}});
+    const o=code[k]||(code[k]={code:k,g,act:isAct(g),gm:-1,q:0,amt:0,mo:Array(13).fill(0),cu:{}});
+    if(m>o.gm){o.gm=m;o.g=String(g||'').trim();o.act=isAct(g)}
     o.q+=q;o.amt+=a;o.mo[m]+=q;o.cu[c]=(o.cu[c]||0)+q;(o.ev=o.ev||[]).push([c,d,q,a]);
   });
   const unm=[],fz=[];
@@ -1536,6 +1540,21 @@ function buildAcc(rows){
   Object.values(code).forEach(o=>{o.nc=Object.values(o.cu).filter(v=>v>0).length;o.last=0;for(let i=12;i>=1;i--)if(o.mo[i]>0){o.last=i;break}});
   const RET={};rows.forEach(r=>{if(r[4]<0){const x=RET[r[0]]||(RET[r[0]]={name:r[0],q:0,a:0,mo:Array(13).fill(0),L:[]});x.q+=r[4];x.a+=r[5];x.mo[r[6]]+=r[4];x.L.push(r)}});
   ACC={RET,rows,cust,code,maxM,unm,fz,total:Object.values(cust).reduce((a,u)=>a+u.tot,0)};
+  syncStkGroups();
+}
+/* گروه کدهای آلبوم را از اکسل حساب‌داری (جدیدترین ماه) می‌گیرد؛ کدهای بدون ردیف در اکسل، گروه قبلی خود را نگه می‌دارند */
+function syncStkGroups(){
+  if(!ACC||!ACC.code)return 0;
+  if(typeof STK==='undefined'||!STK||!STK.length)return 0;
+  const idx={};Object.keys(ACC.code).forEach(k=>{idx[nz(k)]=ACC.code[k]});
+  let n=0;
+  STK.forEach(x=>{
+    const v=idx[nz(x.c)];if(!v)return;
+    const g=String(v.g||'').trim();if(!g)return;
+    x.gsrc=g;if(g!==x.g){x.g=g;n++}
+  });
+  _ALB=null;window._vm=null;
+  return n;
 }
 const fm=v=>fa(Math.round(v*10)/10);
 function dsn(k){const s=String(k),n=s.match(/\d+/g)||[];let d=n[0]||'',c='';const m=s.match(/[A-Za-z]-?\s?(\d+)/g);
@@ -2552,6 +2571,7 @@ function overView(){
   const allT=l=>`<table class="bt" style="font-size:12px"><tr><th>کد</th><th>موجودی</th><th>فروش/ماه</th><th>پوشش</th><th>وضعیت</th></tr>${l.map(x=>{const st=ST(x),o=ordered.has(x.c);return `<tr>${cd(x)}<td class="n">${fm(x.s)}</td><td class="n">${fm(Math.round(x.avg))}</td><td class="n">${cv(x)}</td><td style="color:${st[1]}"><b>${st[0]}</b>${o?' · در جریان':x.sug>0?' · سفارش '+fm(x.sug)+' م':''}</td></tr>`}).join('')}</table>`;
   return `<div class="box" data-cap><h2>${sfTitle()}</h2><div class="seg sfs">${sfBtns()}</div>${listBody()}
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">${kp('موجودی کل',fm(T.s)+' متر')}${kp('ارزش موجودی',mt(T.v)+' م.ت')}${kp('تعداد کد (آلبوم)',fa(by.paya.length+by.delvan.length))}${kp('طاقه (≥۱ متر)',fa(T.r))}</div>
+  <p class="note" style="margin:0 0 8px">گروه هر کد (پایا/دلوان/خارجی) از اکسل حساب‌داری و بر مبنای جدیدترین ماه خوانده می‌شود؛ هر کد که در اکسل گروه «خارجی/سایر» بگیرد، به‌طور خودکار از سفارش‌های پایا و دلوان حذف می‌شود. موجودی انبار از آخرین فایل انبار ارسال‌شده${WH&&WH.up?' ('+esc(WH.up)+')':''} محاسبه شده است.</p>
   ${whOver()}
   ${sec('به تفکیک کارخانه','فروش ماهانه = جمع میانگین فروش کدها بر مبنای تنظیم «مبنای فروش»؛ سفارش در جریان = هنوز به انبار کارخانه نرسیده')}
   ${facCharts}
