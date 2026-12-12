@@ -820,6 +820,11 @@ function whBuild(rows){
   for(const l of Object.values(newBolt))l.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
   for(const k of Object.keys(BOLT))delete BOLT[k];
   Object.assign(BOLT,newBolt);
+  console.log('[WH] موجودی انبار آپدیت شد:',Object.keys(newBolt).length,'کد');
+  Object.entries(newBolt).slice(0,5).forEach(([c,list])=>{
+    const tot=list.reduce((s,x)=>s+x[1],0);
+    console.log('  کد',c+':',list.length,'طاقه، جمع',Math.round(tot*10)/10,'متر');
+  });
   try{localStorage.setItem('rionBolt',JSON.stringify(BOLT))}catch(e){}
   return W;
 }
@@ -2124,16 +2129,16 @@ function saveAY(rows){
   try{localStorage.setItem(AYK,JSON.stringify(o))}catch(e){}
 }
 function yrObj(y,rows,maxM){
-  const o={y,n:rows.length,mo:Array(12).fill(0),ret:Array(12).fill(0),cu:{},co:{},gr:{},upto:maxM,partial:maxM<12};
+  const o={y,n:rows.length,mo:Array(12).fill(0),amt:Array(12).fill(0),ret:Array(12).fill(0),cu:{},co:{},gr:{},upto:maxM,partial:maxM<12};
   rows.forEach(([c0,d,k,g,q,a,m])=>{const c=nz(c0);
-    o.mo[m-1]+=q;if(q<0)o.ret[m-1]+=q;
+    o.mo[m-1]+=q;o.amt[m-1]+=a;if(q<0)o.ret[m-1]+=q;
     const u=o.cu[c]||(o.cu[c]=[0,0,new Set()]);u[0]+=q;if(q<0)u[1]+=q;u[2].add(m);
     o.co[k]=(o.co[k]||0)+q;o.gr[g]=(o.gr[g]||0)+q});
   Object.keys(o.cu).forEach(c=>o.cu[c]=[o.cu[c][0],o.cu[c][1],o.cu[c][2].size]);
   return o;
 }
 function yearsList(){
-  const L=Object.keys(YEARS_RAW||{}).map(y=>({y:+y,n:YEARS_RAW[y].n,mo:YEARS_RAW[y].mo,ret:YEARS_RAW[y].ret,cu:YEARS_RAW[y].cu,co:YEARS_RAW[y].co,gr:YEARS_RAW[y].gr,upto:12,partial:false}));
+  const L=Object.keys(YEARS_RAW||{}).map(y=>({y:+y,n:YEARS_RAW[y].n,mo:YEARS_RAW[y].mo,amt:YEARS_RAW[y].amt||Array(12).fill(0),ret:YEARS_RAW[y].ret,cu:YEARS_RAW[y].cu,co:YEARS_RAW[y].co,gr:YEARS_RAW[y].gr,upto:12,partial:false}));
   const put=o=>{const i=L.findIndex(x=>x.y===o.y);if(i>=0)L.splice(i,1);L.push(o)};
   const ay=getAY();
   Object.keys(ay).forEach(y=>{if(ay[y]&&ay[y].rows&&ay[y].rows.length)put(yrObj(+y,ay[y].rows,ay[y].maxM||12))});
@@ -2165,6 +2170,24 @@ function yLines(L){
   const lab=MONTHS.map((m,i)=>`<text x="${xs(i)}" y="${H-12}" text-anchor="middle" font-size="11">${m.slice(0,4)}</text>`).join('');
   const body=L.map((o,i)=>{const pts=o.mo.slice(0,o.upto).map((v,k)=>[xs(k),ys(v)]);
     return `<polyline fill="none" stroke="${YCOL[i%8]}" stroke-width="${o.partial?3.2:2}" ${o.partial?'':'stroke-opacity=".8"'} points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`+pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${YCOL[i%8]}"><title>${yname(o)} - ${MONTHS[k]}: ${fm(o.mo[k])} متر</title></circle>`).join('')}).join('');
+  const leg=`<div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0;font-size:12px">${L.map((o,i)=>`<span><i style="display:inline-block;width:14px;height:4px;background:${YCOL[i%8]};vertical-align:middle;margin-left:4px"></i>${yname(o)}</span>`).join('')}</div>`;
+  return leg+`<svg class="lc" viewBox="0 0 ${W} ${H}" role="img">${g}${lab}${body}</svg>`;
+}
+function yBarsAmount(L,vals){
+  const W=720,H=270,pl=10,pb=44,pt=26,n=L.length,bw=(W-pl*2)/n,mx=Math.max(1,...vals)*1.1;
+  const fmr=v=>fa(Math.round(v/1000000))+'م';
+  return `<svg class="lc" viewBox="0 0 ${W} ${H}" role="img">${L.map((o,i)=>{const h=(vals[i]/mx)*(H-pb-pt),x=pl+i*bw+bw*.18,w=bw*.64,y=H-pb-h;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${YCOL[i%8]}" ${o.partial?'fill-opacity=".35" stroke-dasharray="5 3" stroke="'+YCOL[i%8]+'" stroke-width="2"':''}><title>${yname(o)}: ${fa(Math.round(vals[i]/1000000))} میلیون ریال</title></rect><text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="bold">${fmr(vals[i])}</text><text x="${x+w/2}" y="${H-24}" text-anchor="middle" font-size="12">${yname(o).split(' ')[0]}</text>${o.partial?`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="#b45309">ناتمام تا ${MONTHS[o.upto-1]}</text>`:''}`}).join('')}</svg>`;
+}
+function yLinesAmount(L){
+  const W=720,H=320,pl=48,pr=16,pt=16,pb=36;
+  const top=Math.max(1,...L.flatMap(o=>o.amt.slice(0,o.upto)))*1.1;
+  const xs=k=>pl+k*(W-pl-pr)/11,ys=v=>H-pb-(v/top)*(H-pt-pb);
+  const fmr=v=>fa(Math.round(v/1000000));
+  let g='';for(let i=0;i<=4;i++){const v=top*i/4,y=ys(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#e6e9f2"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11">${fmr(v)}م</text>`}
+  const lab=MONTHS.map((m,i)=>`<text x="${xs(i)}" y="${H-12}" text-anchor="middle" font-size="11">${m.slice(0,4)}</text>`).join('');
+  const body=L.map((o,i)=>{const pts=o.amt.slice(0,o.upto).map((v,k)=>[xs(k),ys(v)]);
+    return `<polyline fill="none" stroke="${YCOL[i%8]}" stroke-width="${o.partial?3.2:2}" ${o.partial?'':'stroke-opacity=".8"'} points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`+pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${YCOL[i%8]}"><title>${yname(o)} - ${MONTHS[k]}: ${fa(Math.round(o.amt[k]/1000000))} میلیون ریال</title></circle>`).join('')}).join('');
   const leg=`<div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0;font-size:12px">${L.map((o,i)=>`<span><i style="display:inline-block;width:14px;height:4px;background:${YCOL[i%8]};vertical-align:middle;margin-left:4px"></i>${yname(o)}</span>`).join('')}</div>`;
   return leg+`<svg class="lc" viewBox="0 0 ${W} ${H}" role="img">${g}${lab}${body}</svg>`;
 }
@@ -2237,6 +2260,7 @@ function viewYears(){
     ${L.length>1?`<div class="card b" style="grid-column:1/-1"><div class="l">${yname(cur)} تا آخر ${MONTHS[up-1]} نسبت به سال‌های قبل</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px">${L.slice(0,-1).map(o=>{const v=ypct(per(cur),per(o));return `<div class="clk" data-ycmp="${o.y}" style="aspect-ratio:1;border:1px solid #e2e8f0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;background:#fff;cursor:pointer;transition:all .2s" onmouseover="this.style.boxShadow=\'0 4px 12px rgba(0,0,0,0.15)\'" onmouseout="this.style.boxShadow=\'\'"><div style="font-size:12px;color:#64748b">همین بازه در ${yname(o).split(' ')[0]}</div><div style="font-weight:bold;font-size:15px;margin:4px 0">${fm(per(o))}</div><div style="font-size:12px">${v==null?'—':ychg(v)}</div></div>`}).join('')}</div></div>`:''}
     ${best?`<div class="card w"><div class="l">بهترین سال کامل</div><div class="v">${yname(best)}</div><div class="s">${fm(tot(best))} متر</div></div>`:''}</div>
     <div class="box"><h2>متراژ فروش هر سال</h2>${yBars(L,L.map(tot))}${note}</div>
+    <div class="box"><h2>مبلغ فروش هر سال (میلیون ریال)</h2>${yBarsAmount(L,L.map(o=>ysum(o.amt,12)))}${note}</div>
     <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">کل سال (متر)</th><th class="n">تا آخر ${MONTHS[up-1]}</th><th class="n">تغییر در همین بازه</th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
     ${L.map((o,i)=>`<tr><td><b>${yname(o)}</b></td><td class="n">${fm(tot(o))}</td><td class="n">${fm(per(o))}</td><td class="n">${i?ychg(ypct(per(o),per(L[i-1]))):'—'}</td><td class="n">${fa(nc(o))}</td><td class="n">${fa(nk(o))}</td><td class="n">${fa(o.n)}</td><td class="n">${fm(nc(o)?tot(o)/nc(o):0)}</td><td class="n">${fm(rt(o))}</td></tr>`).join('')}</table></div></div>`;
   }else if(sub==='fc'){
@@ -2245,7 +2269,11 @@ function viewYears(){
     body=`<div class="box"><h2>متراژ ماهانه — همه‌ی سال‌ها</h2>${yLines(L)}${note}</div>
     <div class="box"><h2>جدول ماهانه (متر)</h2><div class="wrap"><table><tr><th>ماه</th>${L.map(o=>`<th class="n">${yname(o).split(' ')[0]}</th>`).join('')}</tr>
     ${MONTHS.map((m,k)=>`<tr><td>${m}</td>${L.map(o=>`<td class="n">${k<o.upto?fm(o.mo[k]):'<span style="color:#aaa">—</span>'}</td>`).join('')}</tr>`).join('')}
-    <tr><td><b>جمع</b></td>${L.map(o=>`<td class="n"><b>${fm(ysum(o.mo,o.upto))}</b></td>`).join('')}</tr></table></div></div>`;
+    <tr><td><b>جمع</b></td>${L.map(o=>`<td class="n"><b>${fm(ysum(o.mo,o.upto))}</b></td>`).join('')}</tr></table></div></div>
+    <div class="box"><h2>مبلغ فروش ماهانه — همه‌ی سال‌ها (میلیون ریال)</h2>${yLinesAmount(L)}${note}</div>
+    <div class="box"><h2>جدول ماهانه (میلیون ریال)</h2><div class="wrap"><table><tr><th>ماه</th>${L.map(o=>`<th class="n">${yname(o).split(' ')[0]}</th>`).join('')}</tr>
+    ${MONTHS.map((m,k)=>`<tr><td>${m}</td>${L.map(o=>`<td class="n">${k<o.upto?fa(Math.round(o.amt[k]/1000000)):'<span style="color:#aaa">—</span>'}</td>`).join('')}</tr>`).join('')}
+    <tr><td><b>جمع</b></td>${L.map(o=>`<td class="n"><b>${fa(Math.round(ysum(o.amt,o.upto)/1000000))}</b></td>`).join('')}</tr></table></div></div>`;
   }else if(sub==='cust'){
     const names=o=>new Set(Object.keys(o.cu).filter(c=>o.cu[c][0]>0)),pv=L.map(o=>names(o));
     body=`<div class="box"><h2>تعداد مشتری و جابه‌جایی</h2><p class="note">مشتری «جدید» یعنی در سال قبل خرید نداشته؛ «از دست رفته» یعنی در سال قبل بوده و امسال نیست. نام‌ها همان نام در فایل حسابداری است.${cur.partial?' برای سال ناتمام، «از دست رفته» ممکن است بعداً کمتر شود.':''}</p>
