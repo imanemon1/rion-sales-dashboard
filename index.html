@@ -1549,7 +1549,8 @@ function syncStkGroups(){
   const idx={};Object.keys(ACC.code).forEach(k=>{idx[nz(k)]=ACC.code[k]});
   let n=0;
   STK.forEach(x=>{
-    const v=idx[nz(x.c)];if(!v)return;
+    const v=idx[nz(x.c)];
+    if(!v){if(x.g){x.g=null;x.gsrc=null;n++}return}
     const g=String(v.g||'').trim();if(!g)return;
     x.gsrc=g;if(g!==x.g){x.g=g;n++}
   });
