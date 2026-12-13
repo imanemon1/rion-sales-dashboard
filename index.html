@@ -3011,10 +3011,13 @@ $('guide').addEventListener('click',e=>{
 
 function viewPricelist(){
   if(!STK||!STK.length)return '<p class="note">داده‌ای وجود ندارد.</p>';
+  if(!ACC||!ACC.code||!Object.keys(ACC.code).length)return '<p class="note">کد فروش‌شده‌ای وجود ندارد.</p>';
   const q=(S.plq||'').trim().toLowerCase();
   const grp=S.plg||'all';
-  const groups=[...new Set(STK.map(x=>x.g).filter(Boolean))];
+  const albumCodes=Object.keys(ACC.code);
+  const groups=[...new Set(STK.filter(x=>albumCodes.includes(x.c)).map(x=>x.g).filter(Boolean))];
   const filtered=STK.filter(x=>{
+    if(!albumCodes.includes(x.c))return false;
     if(q&&!x.c.toLowerCase().includes(q))return false;
     if(grp!=='all'&&x.g!==grp)return false;
     return true;
@@ -3025,8 +3028,8 @@ function viewPricelist(){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">
       <input id="pl_q" placeholder="جستجوی کد…" value="${esc(S.plq||'')}" style="padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;width:100%">
       <select id="pl_g" style="padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit">
-        <option value="all" ${grp==='all'?'selected':''}>تمام گروه‌ها (${fa(STK.length)} کد)</option>
-        ${groups.map(g=>`<option value="${esc(g)}" ${grp===g?'selected':''}>${esc(g)} (${fa(STK.filter(x=>x.g===g).length)} کد)</option>`).join('')}
+        <option value="all" ${grp==='all'?'selected':''}>تمام گروه‌ها (${fa(filtered.length)} کد)</option>
+        ${groups.map(g=>`<option value="${esc(g)}" ${grp===g?'selected':''}>${esc(g)} (${fa(STK.filter(x=>albumCodes.includes(x.c)&&x.g===g).length)} کد)</option>`).join('')}
       </select>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:10px 0">
@@ -3055,8 +3058,8 @@ function viewPricelist(){
             <td dir="ltr" style="text-align:right;font-size:12px"><b>${esc(x.c)}</b></td>
             <td style="font-size:11px;color:#556">${esc(x.g||'—')}</td>
             <td class="n">${fm(x.s)} متر</td>
-            <td class="n" dir="ltr"><input class="pl_price" data-code="${esc(x.c)}" data-orig="${x.n}" type="number" value="${customPrices[x.c]||x.n}" style="width:100px;padding:4px;border:1px solid #ddd;border-radius:4px"></td>
-            <td class="n" style="font-size:11px;color:#556">${fa(cp)}</td>
+            <td class="n" dir="ltr"><input class="pl_price" data-code="${esc(x.c)}" data-orig="${x.n}" type="number" value="${customPrices[x.c]||x.n}" style="width:120px;padding:4px;border:1px solid #ddd;border-radius:4px"></td>
+            <td class="n" style="font-size:11px;color:#556;direction:rtl" dir="rtl">${fa(cp)} ریال</td>
             <td class="n" style="font-size:11px;color:${diff>0?'#16a34a':diff<0?'#dc2626':'#999'}">${diff>0?'+':''} ${diff>0?'✓':''}${diff<0?'✗':''}${fa(Math.abs(diffPct))}%</td>
           </tr>`;
         }).join('')||'<tr><td colspan="7" class="note">موردی نیست.</td></tr>'}
