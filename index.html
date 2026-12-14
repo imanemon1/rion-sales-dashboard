@@ -2261,7 +2261,7 @@ function viewYears(){
     ${best?`<div class="card w"><div class="l">بهترین سال کامل</div><div class="v">${yname(best)}</div><div class="s">${fm(tot(best))} متر</div></div>`:''}</div>
     <div class="box"><h2>متراژ فروش هر سال</h2>${yBars(L,L.map(tot))}${note}</div>
     <div class="box"><h2>مبلغ فروش هر سال (میلیون ریال)</h2>${yBarsAmount(L,L.map(o=>ysum(o.amt,12)))}${note}</div>
-    <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">کل سال<br><small>(متر)</small></th><th class="n">تا آخر ${MONTHS[up-1]}<br><small>(متر)</small></th><th class="n">تغییر<br><small>(متر)</small></th><th class="n">کل سال<br><small>(میلیون ریال)</small></th><th class="n">تا آخر ${MONTHS[up-1]}<br><small>(میلیون ریال)</small></th><th class="n">تغییر<br><small>(میلیون ریال)</small></th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
+    <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">متراژ سال<br><small>(متر)</small></th><th class="n">متراژ تا ${MONTHS[up-1]}<br><small>(متر)</small></th><th class="n">تغییر متراژ<br><small>(متر)</small></th><th class="n">فروش سال<br><small>(میلیون ریال)</small></th><th class="n">فروش تا ${MONTHS[up-1]}<br><small>(میلیون ریال)</small></th><th class="n">تغییر فروش<br><small>(میلیون ریال)</small></th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
     ${L.map((o,i)=>{
       const curAnnualAmt=Math.round(ysum(o.amt,12)/1000000);
       const curPeriodAmt=Math.round(ysum(o.amt,o.upto)/1000000);
