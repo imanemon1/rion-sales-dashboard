@@ -2261,8 +2261,14 @@ function viewYears(){
     ${best?`<div class="card w"><div class="l">بهترین سال کامل</div><div class="v">${yname(best)}</div><div class="s">${fm(tot(best))} متر</div></div>`:''}</div>
     <div class="box"><h2>متراژ فروش هر سال</h2>${yBars(L,L.map(tot))}${note}</div>
     <div class="box"><h2>مبلغ فروش هر سال (میلیون ریال)</h2>${yBarsAmount(L,L.map(o=>ysum(o.amt,12)))}${note}</div>
-    <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">کل سال (متر)</th><th class="n">تا آخر ${MONTHS[up-1]}</th><th class="n">تغییر در همین بازه</th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
-    ${L.map((o,i)=>`<tr><td><b>${yname(o)}</b></td><td class="n">${fm(tot(o))}</td><td class="n">${fm(per(o))}</td><td class="n">${i?ychg(ypct(per(o),per(L[i-1]))):'—'}</td><td class="n">${fa(nc(o))}</td><td class="n">${fa(nk(o))}</td><td class="n">${fa(o.n)}</td><td class="n">${fm(nc(o)?tot(o)/nc(o):0)}</td><td class="n">${fm(rt(o))}</td></tr>`).join('')}</table></div></div>`;
+    <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">کل سال<br><small>(متر)</small></th><th class="n">تا آخر ${MONTHS[up-1]}<br><small>(متر)</small></th><th class="n">تغییر<br><small>(متر)</small></th><th class="n">کل سال<br><small>(میلیون ریال)</small></th><th class="n">تا آخر ${MONTHS[up-1]}<br><small>(میلیون ریال)</small></th><th class="n">تغییر<br><small>(میلیون ریال)</small></th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
+    ${L.map((o,i)=>{
+      const curAnnualAmt=Math.round(ysum(o.amt,12)/1000000);
+      const curPeriodAmt=Math.round(ysum(o.amt,o.upto)/1000000);
+      const prevPeriodAmt=i?Math.round(ysum(L[i-1].amt,L[i-1].upto)/1000000):null;
+      const amtPeriodChg=i&&prevPeriodAmt?ypct(curPeriodAmt,prevPeriodAmt):null;
+      return `<tr><td><b>${yname(o)}</b></td><td class="n">${fm(tot(o))}</td><td class="n">${fm(per(o))}</td><td class="n">${i?ychg(ypct(per(o),per(L[i-1]))):'—'}</td><td class="n">${fa(curAnnualAmt)}</td><td class="n">${fa(curPeriodAmt)}</td><td class="n">${i?ychg(amtPeriodChg):'—'}</td><td class="n">${fa(nc(o))}</td><td class="n">${fa(nk(o))}</td><td class="n">${fa(o.n)}</td><td class="n">${fm(nc(o)?tot(o)/nc(o):0)}</td><td class="n">${fm(rt(o))}</td></tr>`;
+    }).join('')}</table></div></div>`;
   }else if(sub==='fc'){
     body=yFc(L);
   }else if(sub==='month'){
