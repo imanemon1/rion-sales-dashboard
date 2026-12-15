@@ -2109,7 +2109,7 @@ function facHTML(all,mx){
   const rows=T.map(t=>{const last=t.mo[mx],prev=mx>1?t.mo[mx-1]:0;const ch=prev?Math.round((last-prev)/prev*100):null;
     return `<tr><td><b style="color:${t.c}">${t.n}</b></td><td class="n">${fm(t.q)}</td><td class="n">${pc(t.q)}٪</td><td class="n">${fa(t.nc)}</td><td class="n">${fm(t.nc?t.q/t.nc:0)}</td><td class="n">${fa(t.cu)}</td><td class="n">${fm(t.q/mx)}</td><td class="n">${ch===null?'—':fa(ch)+'٪'}</td></tr>`}).join('');
   const sub={};T[2].l.forEach(o=>{const g=o.g||'بدون گروه';sub[g]=(sub[g]||0)+o.q});
-  const subH=Object.entries(sub).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<tr><td>${esc(g)}</td><td class="n">${fm(v)}</td><td class="n">${fa(Math.round(v/(T[2].q||1)*1000)/10)}٪ از خارج‌شده</td><td class="n">${pc(v)}٪ از کل</td></tr>`).join('');
+  const subH=Object.entries(sub).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<tr><td>${esc(g)}</td><td class="n">${fm(v)}</td><td class="n">${fa(Math.round(v/(T[2].q||1)*1000)/10)}٪ از خارج شده</td><td class="n">${pc(v)}٪ از کل</td></tr>`).join('');
   const best=[...T].filter(t=>t.nc).sort((a,b)=>b.q/b.nc-a.q/a.nc)[0];
   return `<div class="box"><h2>سهم هر کارخانه از کل فروش</h2><p class="note">کل فروش حسابداری: ${fm(tot)} متر. RION نام شرکت است؛ پایا و دلوان دو کارخانه‌اند که کدهایشان در بوک فعال است (گروه فروش دارای RION). «خارج از بوک» = کدهایی که RION ندارند: از بوک خارج شده یا در آلبوم نیامده‌اند.</p>${bar}${leg}</div>
   <div class="box"><h2>فروش ماهانه به تفکیک کارخانه</h2><div style="display:flex;gap:6px;align-items:flex-end;direction:rtl;margin-top:8px;overflow-x:auto;padding-bottom:4px">${cols}</div></div>
@@ -2312,15 +2312,15 @@ function viewCodes(){
   const all=Object.values(ACC.code),mx=ACC.maxM,sub=S.ksub||'all';
   const act=all.filter(o=>o.act&&o.q>0).sort((a,b)=>b.q-a.q),out=all.filter(o=>!o.act&&o.q>0).sort((a,b)=>b.q-a.q);
   const ta=act.reduce((x,o)=>x+o.q,0),to=out.reduce((x,o)=>x+o.q,0);
-  const seg=`<div class="seg">${[['all',`همه کدها (${fa(all.filter(o=>o.q!==0).length)})`],['new',`کدهای بوک جدید (${fa(act.length)})`],['out',`کدهای خارج‌شده (${fa(out.length)})`],['fac','تفکیک کارخانه (پایا / دلوان / خارج از بوک)'],['low','کم‌فروش‌ها / نامزد خروج']].map(([k,t])=>`<button class="${sub===k?'on':''}" data-ksub="${k}">${t}</button>`).join('')}</div>`;
-  const cards=`<div class="cards"><div class="card g"><div class="l">فروش بوک جدید</div><div class="v">${fm(ta)}</div><div class="s">متر · ${fa(ta+to?ta/(ta+to)*100:0)}٪ کل</div></div><div class="card w"><div class="l">فروش کدهای خارج‌شده</div><div class="v">${fm(to)}</div><div class="s">متر · ته‌مانده فروش</div></div><div class="card"><div class="l">جمع حسابداری</div><div class="v">${fm(ta+to)}</div><div class="s">متر · تا ${MONTHS[mx-1]}</div></div></div>`;
+  const seg=`<div class="seg">${[['all',`همه کدها (${fa(all.filter(o=>o.q!==0).length)})`],['new',`کدهای بوک جدید (${fa(act.length)})`],['out',`کدهای خارج شده (${fa(out.length)})`],['fac','تفکیک کارخانه (پایا / دلوان / خارج از بوک)'],['low','کم‌فروش‌ها / نامزد خروج']].map(([k,t])=>`<button class="${sub===k?'on':''}" data-ksub="${k}">${t}</button>`).join('')}</div>`;
+  const cards=`<div class="cards"><div class="card g"><div class="l">فروش بوک جدید</div><div class="v">${fm(ta)}</div><div class="s">متر · ${fa(ta+to?ta/(ta+to)*100:0)}٪ کل</div></div><div class="card w"><div class="l">فروش کدهای خارج شده</div><div class="v">${fm(to)}</div><div class="s">متر · ته‌مانده فروش</div></div><div class="card"><div class="l">جمع حسابداری</div><div class="v">${fm(ta+to)}</div><div class="s">متر · تا ${MONTHS[mx-1]}</div></div></div>`;
   let body='';
   if(sub==='all'){
     const q=(S.kq||'').trim().toLowerCase();
     body=`<div class="box"><h2>همه کدها</h2><p class="note">هر کد = طرح و رنگ. مثلاً <b>P-1407/D-1219F</b> یعنی طرح ۱۴۰۷ رنگ ۱۲۱۹، و <b>2708-2254/201</b> یعنی طرح ۲۷۰۸ رنگ ۲۰۱. بخشی از کد، طرح یا رنگ را جست‌وجو کن. روی هر کد بزن تا مغازه‌ها، متراژ و تاریخ سفارش‌ها را ببینی.</p><input id="kq" placeholder="جستجو: 1407 یا 1219 یا 2708..." value="${esc(S.kq||'')}" dir="ltr" style="width:100%;margin:6px 0"><div id="kt"></div></div>`;
   }else if(sub==='new')body=`<div class="box"><h2>کدهای بوک جدید — چطور می‌فروشند</h2><p class="note">گروه فروش RION. روی هر کد بزن تا لیست مشتری‌هایش باز شود.</p>${codeTable(act,ta,mx)}</div>`;
   else if(sub==='fac')body=facHTML(all,mx);
-  else if(sub==='out')body=`<div class="box"><h2>کدهای خارج‌شده</h2><p class="note">کدهایی که گروه فروششان RION نیست (خارج، امید جیناک، هنگل و ...). فروش آن‌ها از موجودی باقی‌مانده است.</p>${codeTable(out,to,mx)}</div>`;
+  else if(sub==='out')body=`<div class="box"><h2>کدهای خارج شده</h2><p class="note">کدهایی که گروه فروششان RION نیست (خارج، امید جیناک، هنگل و ...). فروش آن‌ها از موجودی باقی‌مانده است.</p>${codeTable(out,to,mx)}</div>`;
   else{
     const med=[...act].map(o=>o.q).sort((a,b)=>a-b)[Math.floor(act.length/2)]||0;
     const low=[...act].filter(o=>o.q<med*0.5||o.nc<=5).sort((a,b)=>a.q-b.q);
@@ -2430,7 +2430,7 @@ function shopProfile(id){
   ${a?`<tr><td>حسابداری</td>${rowsM.map(k=>mcell(Math.round(a.mo[k]*10)/10,!a.mo[k]?'z':'')).join('')}</tr><tr><td>اختلاف</td>${rowsM.map(k=>{const d=Math.round((a.mo[k]-(s.m[k]||0))*10)/10;return `<td class="n" style="${d?'color:#b45309':''}">${d?fa(d):''}</td>`}).join('')}</tr>`:''}</table></div>`;
   if(a){
     const act={},old={};Object.entries(a.codes).forEach(([k,v])=>(isAct(v.g)?act:old)[k]=v);
-    h+=codeBlock(act,mx,'کدهای بوک جدید که می‌خرد')+codeBlock(old,mx,'کدهای قدیمی / خارج‌شده');
+    h+=codeBlock(act,mx,'کدهای بوک جدید که می‌خرد')+codeBlock(old,mx,'کدهای قدیمی / خارج شده');
     h+=`<p class="note">نام در حسابداری: ${a.cust.map(esc).join('، ')}</p>`;
   }else h+=`<p class="note">${ACC?'برای این مغازه خرید ثبت‌شده‌ای در حسابداری پیدا نشد (فروش صفر).':'برای دیدن کدها، اکسل حسابداری را بارگذاری کنید.'}</p>`;
   modal(h);
@@ -2438,7 +2438,7 @@ function shopProfile(id){
 function custProfile(c){
   const u=ACC&&ACC.cust[c];if(!u)return;window._rt=ACC.RET[c]?`<p class="note" style="color:#dc2626">برگشت از فروش: ${fm(-ACC.RET[c].q)} متر (از جمع کم شده)</p>`:'';const mx=ACC.maxM;
   const act={},old={};Object.entries(u.codes).forEach(([k,v])=>(isAct(v.g)?act:old)[k]=v);
-  modal(`<h3>${esc(u.name)}</h3><p class="note">بدون کالیته (در لیست مغازه‌ها نیست) · ${fm(u.tot)} متر</p><div class="wrap"><table><tr>${MONTHS.slice(0,mx).map(m=>`<th class="n">${m.slice(0,4)}</th>`).join('')}</tr><tr>${u.mo.slice(1,mx+1).map(v=>mcell(Math.round(v*10)/10,v===0?'z':'')).join('')}</tr></table></div>`+codeBlock(act,mx,'بوک جدید')+codeBlock(old,mx,'قدیمی / خارج‌شده'));
+  modal(`<h3>${esc(u.name)}</h3><p class="note">بدون کالیته (در لیست مغازه‌ها نیست) · ${fm(u.tot)} متر</p><div class="wrap"><table><tr>${MONTHS.slice(0,mx).map(m=>`<th class="n">${m.slice(0,4)}</th>`).join('')}</tr><tr>${u.mo.slice(1,mx+1).map(v=>mcell(Math.round(v*10)/10,v===0?'z':'')).join('')}</tr></table></div>`+codeBlock(act,mx,'بوک جدید')+codeBlock(old,mx,'قدیمی / خارج شده'));
 }
 const LCOL=['#2f5bea','#16a34a','#f59e0b','#dc2626','#7c3aed','#0891b2'];
 // نمودار خطی: هر سری = یک نماینده، محور افقی ماه‌ها تا ماه جاری
@@ -2769,7 +2769,7 @@ function viewStock(){
   </div>
 `;
   return `<div class="box" data-cap><h2>${sfTitle()}</h2>${fseg}
-  ${isOther?'<p class="note">این کدها (امید جیناک، خارج‌شده از بوک و بدون گروه) به کارخانهٔ دلوان یا پایا سفارش داده نمی‌شوند؛ فقط موجودی و آمار فروش نمایش داده می‌شود.</p>':''}
+  ${isOther?'<p class="note">این کدها (امید جیناک، خارج شده از بوک و بدون گروه) به کارخانهٔ دلوان یا پایا سفارش داده نمی‌شوند؛ فقط موجودی و آمار فروش نمایش داده می‌شود.</p>':''}
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center">
    ${tabsHtml(O)}
      <span class="note">${esc(ORDMSG)}</span>
@@ -3043,7 +3043,7 @@ function viewPricelist(){
     });
   }else{
     const discontinued=STK.filter(x=>x.g==='خارج');
-    if(!discontinued.length)return '<p class="note">کد خارج‌شده‌ای وجود ندارد.</p>';
+    if(!discontinued.length)return '<p class="note">کد خارج شده‌ای وجود ندارد.</p>';
     groups=[...new Set(discontinued.map(x=>x.g).filter(Boolean))];
     filtered=discontinued.filter(x=>{
       if(q&&!x.c.toLowerCase().includes(q))return false;
@@ -3056,7 +3056,7 @@ function viewPricelist(){
     <h2>لیست قیمت</h2>
     <div style="display:flex;gap:8px;margin:10px 0">
       <button class="btn ${mode==='active'?'':'sec'}" id="pl_mode_active">کدهای فعال</button>
-      <button class="btn ${mode==='discontinued'?'':'sec'}" id="pl_mode_disc">کدهای خارج‌شده</button>
+      <button class="btn ${mode==='discontinued'?'':'sec'}" id="pl_mode_disc">کدهای خارج شده</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">
       <input id="pl_q" placeholder="جستجوی کد…" value="${esc(S.plq||'')}" style="padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;width:100%">
@@ -3179,11 +3179,11 @@ function priceListExcel(){
   let items=[];
   
   if(mode==='active'){
-    if(!ACC||!ACC.code)return alert('\u062f\u0627\u062f\u0647\u200c\u0627\u06cc \u0648\u062c\u0648\u062f \u0646\u062f\u0627\u0631\u062f');
+    if(!ACC||!ACC.code)return alert('داده‌ای وجود ندارد');
     const albumCodes=Object.keys(ACC.code);
     items=STK.filter(x=>albumCodes.includes(x.c));
   }else{
-    items=STK.filter(x=>x.g===\u'\u062e\u0627\u0631\u062c\u'');
+    items=STK.filter(x=>x.g==='خارج');
   }
   
   items.forEach(x=>{
