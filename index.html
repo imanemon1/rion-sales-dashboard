@@ -3025,25 +3025,44 @@ function getCodeSalesMonthly(code){
 
 function viewPricelist(){
   if(!STK||!STK.length)return '<p class="note">داده‌ای وجود ندارد.</p>';
-  if(!ACC||!ACC.code||!Object.keys(ACC.code).length)return '<p class="note">کد فروش‌شده‌ای وجود ندارد.</p>';
+  const mode=S.plm||'active';
   const q=(S.plq||'').trim().toLowerCase();
   const grp=S.plg||'all';
-  const albumCodes=Object.keys(ACC.code);
-  const groups=[...new Set(STK.filter(x=>albumCodes.includes(x.c)).map(x=>x.g).filter(Boolean))];
-  const filtered=STK.filter(x=>{
-    if(!albumCodes.includes(x.c))return false;
-    if(q&&!x.c.toLowerCase().includes(q))return false;
-    if(grp!=='all'&&x.g!==grp)return false;
-    return true;
-  });
+  
+  let albumCodes=[],groups=[],filtered=[];
+  
+  if(mode==='active'){
+    if(!ACC||!ACC.code||!Object.keys(ACC.code).length)return '<p class="note">کد فروش‌شده‌ای وجود ندارد.</p>';
+    albumCodes=Object.keys(ACC.code);
+    groups=[...new Set(STK.filter(x=>albumCodes.includes(x.c)).map(x=>x.g).filter(Boolean))];
+    filtered=STK.filter(x=>{
+      if(!albumCodes.includes(x.c))return false;
+      if(q&&!x.c.toLowerCase().includes(q))return false;
+      if(grp!=='all'&&x.g!==grp)return false;
+      return true;
+    });
+  }else{
+    const discontinued=STK.filter(x=>x.g==='خارج');
+    if(!discontinued.length)return '<p class="note">کد خارج‌شده‌ای وجود ندارد.</p>';
+    groups=[...new Set(discontinued.map(x=>x.g).filter(Boolean))];
+    filtered=discontinued.filter(x=>{
+      if(q&&!x.c.toLowerCase().includes(q))return false;
+      if(grp!=='all'&&x.g!==grp)return false;
+      return true;
+    });
+  }
   const customPrices=JSON.parse(localStorage.getItem('rionPriceList')||'{}');
   const html=`<div class="box" data-cap>
     <h2>لیست قیمت</h2>
+    <div style="display:flex;gap:8px;margin:10px 0">
+      <button class="btn ${mode==='active'?'':'sec'}" id="pl_mode_active">کدهای فعال</button>
+      <button class="btn ${mode==='discontinued'?'':'sec'}" id="pl_mode_disc">کدهای خارج‌شده</button>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">
       <input id="pl_q" placeholder="جستجوی کد…" value="${esc(S.plq||'')}" style="padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;width:100%">
       <select id="pl_g" style="padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit">
         <option value="all" ${grp==='all'?'selected':''}>تمام گروه‌ها (${fa(filtered.length)} کد)</option>
-        ${groups.map(g=>`<option value="${esc(g)}" ${grp===g?'selected':''}>${esc(g)} (${fa(STK.filter(x=>albumCodes.includes(x.c)&&x.g===g).length)} کد)</option>`).join('')}
+        ${groups.map(g=>`<option value="${esc(g)}" ${grp===g?'selected':''}>${esc(g)} (${fa(filtered.filter(x=>x.g===g).length)} کد)</option>`).join('')}
       </select>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:10px 0">
@@ -3068,15 +3087,16 @@ function viewPricelist(){
           const cp=customPrices[x.c]||x.n;
           const diff=cp-x.n;
           const diffPct=x.n?Math.round(diff/x.n*100):0;
+          const ws=bStock(x.c)||x.s||0;
           return `<tr>
             <td>${fa(i+1)}</td>
             <td dir="ltr" style="text-align:right;font-size:12px"><b>${esc(x.c)}</b></td>
             <td style="font-size:11px;color:#556">${esc(x.g||'—')}</td>
-            <td class="n">${fm(x.s)} متر</td>
+            <td class="n">${fm(ws)} متر</td>
             <td class="n" dir="ltr"><input class="pl_price" data-code="${esc(x.c)}" data-orig="${x.n}" type="number" value="${customPrices[x.c]||x.n}" style="width:120px;padding:4px;border:1px solid #ddd;border-radius:4px"></td>
             <td class="n" style="font-size:11px;color:#556;direction:rtl" dir="rtl">${fa(cp)} ریال</td>
             <td class="n" style="font-size:11px;color:${diff>0?'#16a34a':diff<0?'#dc2626':'#999'}">${diff>0?'+':''} ${diff>0?'✓':''}${diff<0?'✗':''}${fa(Math.abs(diffPct))}%</td>
-            <td><button class="btn xs" onclick="showCodeChart('${esc(x.c)}')">📈</button></td>
+            <td><button class="btn xs" onclick="boltModal('${esc(x.c)}')">📦</button> <button class="btn xs" onclick="showCodeChart('${esc(x.c)}')">📈</button></td>
           </tr>`;
         }).join('')||'<tr><td colspan="8" class="note">موردی نیست.</td></tr>'}
       </table>
@@ -3126,6 +3146,8 @@ function showCodeChart(code){
 }
 
 function bindPricelist(){
+  $('pl_mode_active').onclick=()=>{S.plm='active';S.plg='all';draw()};
+  $('pl_mode_disc').onclick=()=>{S.plm='discontinued';S.plg='all';draw()};
   $('pl_q').onchange=()=>{S.plq=$('pl_q').value;draw()};
   $('pl_g').onchange=()=>{S.plg=$('pl_g').value;draw()};
   
@@ -3148,18 +3170,35 @@ function bindPricelist(){
 }
 
 function priceListExcel(){
+  const mode=S.plm||'active';
+  const q=(S.plq||'').trim().toLowerCase();
+  const grp=S.plg||'all';
   const prices=JSON.parse(localStorage.getItem('rionPriceList')||'{}');
-  const data=[['کد','گروه','موجودی (متر)','قیمت (ریال)','قیمت سفارشی','تغییر درصد']];
-  STK.forEach(x=>{
+  
+  let data=[['\u06a9\u062f','\u06af\u0631\u0648\u0647','\u0645\u0648\u062c\u0648\u062f\u06cc (\u0645\u062a\u0631)','\u0642\u06cc\u0645\u062a (\u0631\u06cc\u0627\u0644)','\u0642\u06cc\u0645\u062a \u0633\u0641\u0627\u0631\u0634\u06cc','\u062a\u063a\u06cc\u06cc\u0631 \u062f\u0631\u0635\u062f']];
+  let items=[];
+  
+  if(mode==='active'){
+    if(!ACC||!ACC.code)return alert('\u062f\u0627\u062f\u0647\u200c\u0627\u06cc \u0648\u062c\u0648\u062f \u0646\u062f\u0627\u0631\u062f');
+    const albumCodes=Object.keys(ACC.code);
+    items=STK.filter(x=>albumCodes.includes(x.c));
+  }else{
+    items=STK.filter(x=>x.g===\u'\u062e\u0627\u0631\u062c\u'');
+  }
+  
+  items.forEach(x=>{
+    if(q&&!x.c.toLowerCase().includes(q))return;
+    if(grp!=='all'&&x.g!==grp)return;
     const cp=prices[x.c]||x.n;
     const diff=x.n?Math.round((cp-x.n)/x.n*100):0;
     data.push([x.c,x.g||'',x.s,x.n,cp,diff+'%']);
   });
+  
   const ws=XLSX.utils.aoa_to_sheet(data);
   ws['!cols']=[{wch:20},{wch:15},{wch:12},{wch:14},{wch:14},{wch:10}];
   const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,'لیست قیمت');
-  XLSX.writeFile(wb,'لیست-قیمت-'+new Date().toLocaleDateString('fa-IR')+'.xlsx');
+  XLSX.utils.book_append_sheet(wb,ws,'\u0644\u06cc\u0633\u062a \u0642\u06cc\u0645\u062a');
+  XLSX.writeFile(wb,'\u0644\u06cc\u0633\u062a-\u0642\u06cc\u0645\u062a-'+new Date().toLocaleDateString('fa-IR')+'.xlsx');
 }
 
 function priceListImage(){
