@@ -3002,6 +3002,8 @@ $('app').addEventListener('click',e=>{
   if(rs){S.rsub=rs.dataset.rsub;draw();return}
   if(ev&&!e.target.closest('[data-shop]')){evProfile(ev.dataset.evk);return}
   const bt=e.target.closest('[data-bolt]');if(bt){boltModal(bt.dataset.bolt);return}
+  const isInput=e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||e.target.tagName==='BUTTON'||e.target.closest('button')||e.target.closest('input')||e.target.closest('select')||e.target.closest('textarea');
+  if(isInput)return;
   const c=e.target.closest('[data-code]'),s=e.target.closest('[data-shop]'),u=e.target.closest('[data-cust]'),k=e.target.closest('[data-ksub]'),ys=e.target.closest('[data-ysub]'),yy=e.target.closest('[data-ysel]'),ycmp=e.target.closest('[data-ycmp]');
   if(ycmp){yearCompare(+ycmp.dataset.ycmp);return}
   if(ys){S.ysub=ys.dataset.ysub;draw();return}
@@ -3011,6 +3013,8 @@ $('app').addEventListener('click',e=>{
 });
 window.addEventListener('message',e=>{const n=e.data&&e.data.shopName;if(!n)return;const i=shopId({name:n});if(i>=0)shopProfile(i)});
 $('guide').addEventListener('click',e=>{
+  const isInput=e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||e.target.tagName==='BUTTON'||e.target.closest('button')||e.target.closest('input')||e.target.closest('select')||e.target.closest('textarea');
+  if(isInput)return;
   const c=e.target.closest('[data-code]'),s=e.target.closest('[data-shop]'),u=e.target.closest('[data-cust]');
   if(c)codeProfile(c.dataset.code);else if(s)shopProfile(+s.dataset.shop);else if(u)custProfile(u.dataset.cust);
 });
