@@ -1968,6 +1968,7 @@ function viewCList(){
    <button class="btn" id="cl_save">💾 ذخیره و اعمال</button>
    <button class="btn sec" id="cl_dl">⬇ دانلود اکسل</button>
    ${edit?'<button class="btn sec cl_ns" title="شیت جدید">＋ شیت جدید</button>':''}
+   ${edit?'<button class="btn sec" id="cl_ds_pick" title="حذف شیت">🗑 حذف شیت</button>':''}
   </div>
   <div id="cl_msg" class="note"></div>
   ${legend}
@@ -2154,6 +2155,7 @@ function bindCList(){
     if(t.id==='cl_back'){S.clm=null;draw();return}
     if(t.id==='cl_save'||t.id==='cl_save2'){clSave().then(st=>{S.tab='clist';draw();msg(st)});return}
     if(t.id==='cl_dl'){const wb=XLSX.utils.book_new();for(const [n,r] of Object.entries(CLW))XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),n.slice(0,31));XLSX.writeFile(wb,'لیست پخش کالیته.xlsx');return}
+    if(t.id==='cl_ds_pick'){const sn=S.clsel;if(!sn||!CLW[sn])return modal('هیچ شیتی انتخاب نشده‌است');if(confirm('شیت «'+sn+'» حذف شود؟')){delete CLW[sn];const remaining=Object.keys(CLW);S.clsel=remaining.length>0?remaining[0]:'';draw()}return}
   };
 }
 function viewPlan(){const m2=ACC?Math.round(ACC.total):0;const doc=PLAN.replace('const M2=/*M2*/0','const M2='+m2).replace('const MINE=/*MINE*/null','const MINE='+JSON.stringify(mineByCity())).replace('const MINEL=/*MINEL*/{}','const MINEL='+JSON.stringify(mineList()));return `<iframe srcdoc="${doc.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" style="width:100%;height:85vh;border:0;background:#fff"></iframe>`}
