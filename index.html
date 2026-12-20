@@ -1006,7 +1006,14 @@ function drillInfo(k){
         const others=(CAL||[]).filter(s=>!nwSet.has(s.name)&&s.sheet!=='جدید').sort((a,b)=>a.name.localeCompare(b.name));
         h=`<div class="wrap"><table><tr><th>#</th><th>مغازه</th><th>بوک</th><th>عملیات</th></tr>${nw.map((s,i)=>`<tr><td>${fa(i+1)}</td><td>${shopA(s)}</td><td>${esc(s.book)}</td><td><button class="btn sec sm" data-rem-new="${esc(s.name)}">حذف</button></td></tr>`).join('')}</table></div>`;
         if(others.length>0){
-          h+=`<div class="sub" style="margin-top:16px">افزودن مغازه از سایر شیت‌ها</div><div class="wrap"><table><tr><th>مغازه</th><th>شیت</th><th>بوک</th><th>عملیات</th></tr>${others.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.sheet)}</td><td>${esc(s.book)}</td><td><button class="btn sm" data-add-new="${esc(s.name)}">➕ اضافه</button></td></tr>`).join('')}</table></div>`;
+          const bySheet={};
+          others.forEach(s=>{if(!bySheet[s.sheet])bySheet[s.sheet]=[];bySheet[s.sheet].push(s)});
+          h+=`<div class="sub" style="margin-top:16px">افزودن مغازه از سایر شیت‌ها</div>`;
+          Object.keys(bySheet).sort().forEach(sheet=>{
+            const shops=bySheet[sheet];
+            const uid='sheet_'+sheet.replace(/\s+/g,'_');
+            h+=`<div style="margin-top:12px"><div class="tap" data-toggle-sheet="${uid}" role="button" style="padding:8px 12px;background:#f0f4f9;border-radius:6px;cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center"><span style="font-weight:500">${esc(sheet)} <span style="font-size:12px;color:#7a8495">(${fa(shops.length)})</span></span><span style="font-size:12px">▼</span></div><div class="wrap" id="${uid}" style="display:none;margin-top:8px"><table><tr><th>مغازه</th><th>بوک</th><th>عملیات</th></tr>${shops.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.book)}</td><td><button class="btn sm" data-add-new="${esc(s.name)}">➕ اضافه</button></td></tr>`).join('')}</table></div></div>`;
+          });
         }
       }else{
         // حالت عادی
@@ -2004,16 +2011,16 @@ async function syncJDate(){try{const r=await fetch('https://worldtimeapi.org/api
 showJDate();syncJDate();setInterval(showJDate,60000);
 const BDK='rionBkDate';
 function getBD(){try{const o=JSON.parse(localStorage.getItem(BDK)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}}
-function saveBD(){localStorage.setItem(BDK,JSON.stringify(getBD()))}
+function saveBD(bd){localStorage.setItem(BDK,JSON.stringify(bd))}
 function removeNewShop(name){
   const BD=getBD();
   const n=name.replace(/\s+/g,' ').trim();
   const jy=jparts(new Date())[0];
   if(BD[n]&&BD[n].log&&Array.isArray(BD[n].log)){
-    BD[n].log=BD[n].log.filter(lg=>!lg.t||!lg.t.includes('مغازه جدید')||!lg.d||+lg.d.split('/')[0]!==jy);
+    BD[n].log=BD[n].log.filter(lg=>lg.t&&lg.t.includes('مغازه جدید')&&lg.d&&+lg.d.split('/')[0]===jy?false:true);
     if(BD[n].log.length===0)delete BD[n];
-    saveBD();
   }
+  saveBD(BD);
   draw();
 }
 function addNewShop(name){
@@ -2027,8 +2034,8 @@ function addNewShop(name){
   if(!hasLog){
     BD[n].log.push({d,t:'مغازه جدید ثبت شد'});
     BD[n].last=d;
-    saveBD();
   }
+  saveBD(BD);
   draw();
 }
 function clSnap(cl){const m={},nz=s=>String(s??'').replace(/\s+/g,' ').trim();
@@ -2594,6 +2601,13 @@ $('app').addEventListener('click',e=>{
   if(remNew){removeNewShop(remNew.dataset.remNew);return}
   const addNew=e.target.closest&&e.target.closest('[data-add-new]');
   if(addNew){addNewShop(addNew.dataset.addNew);return}
+  const toggleSheet=e.target.closest&&e.target.closest('[data-toggle-sheet]');
+  if(toggleSheet){
+    const uid=toggleSheet.dataset.toggleSheet;
+    const el=$(uid);
+    if(el)el.style.display=el.style.display==='none'?'block':'none';
+    return
+  }
   const td=e.target.closest&&e.target.closest('[data-d]');
   if(td){tapDrill(td.dataset.d);return}
   const c=e.target.closest&&e.target.closest('[data-csub]');
