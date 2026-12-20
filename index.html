@@ -1889,7 +1889,7 @@ function viewCList(){
    ${edit?'<button class="btn sec" id="cl_back">✔ پایان ویرایش</button>':'<button class="btn" id="cl_edit">✏️ ویرایش</button>'}
    <button class="btn" id="cl_save">💾 ذخیره و اعمال</button>
    <button class="btn sec" id="cl_dl">⬇ دانلود اکسل</button>
-   ${edit?'<button class="btn sec cl_ns" title="شیت جدید">＋ شیت جدید</button>':''}
+   ${edit?'<button class="btn sec cl_ns" title="شیت جدید">＋ شیت جدید</button><button class="btn sec cl_dsel" title="حذف شیت انتخاب‌شده" style="color:#c53030">🗑 حذف شیت «'+esc(S.clsel)+'»</button>':''}
   </div>
   <div id="cl_msg" class="note"></div>
   ${legend}
@@ -2035,6 +2035,11 @@ function bindCList(){
     if(t.classList.contains('cl_rm')){const rr=CLW[t.dataset.s];if(confirm('این ردیف حذف شود؟')){rr.splice(+t.dataset.r,1);keepDraw()}return}
     if(t.classList.contains('cl_ns')){const n=(prompt('نام شیت (شهر یا راسته) جدید؟')||'').trim();if(!n)return;if(CLW[n]){alert('این نام وجود دارد');return}
       CLW[n]=[['ردیف','نام مغازه','هنگر','بوک','شهر']];S.clm='edit';draw();return}
+    if(t.classList.contains('cl_dsel')){const sn=S.clsel,ks=Object.keys(CLW);
+      if(ks.length<2){alert('نمی‌شود آخرین شیت را حذف کرد');return}
+      const rr=CLW[sn],hh=hdrIdx(rr),nn=hh<0?-1:hdrOf(rr[hh]).indexOf('نام مغازه'),c=hh<0?0:rr.slice(hh+1).filter(r=>isDataRow(r,nn)).length;
+      if(!confirm('شیت «'+sn+'»'+(c?' با '+fa(c)+' مغازه':'')+' حذف شود؟\nبعد از زدن «ذخیره و اعمال» قطعی می‌شود.'))return;
+      delete CLW[sn];S.clsel=Object.keys(CLW)[0];draw();return}
     if(t.classList.contains('cl_ds')){const sn=t.dataset.s;if(confirm('شیت «'+sn+'» حذف شود؟')){delete CLW[sn];draw()}return}
     if(t.classList.contains('cl_del')){const rows=CLW[t.dataset.s],r=rows[+t.dataset.r];
       if(confirm('حذف «'+(r[hdrOf(rows[hdrIdx(rows)]).indexOf('نام مغازه')]||'')+'»؟')){rows.splice(+t.dataset.r,1);keepDraw()}return}
