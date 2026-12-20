@@ -998,8 +998,22 @@ function drillInfo(k){
         h:shopRows(by(['g1','g2','g3']).sort(byLast))};
     case 'added':{
       const nw=NEWSH();
-      return {t:'مغازه جدید',d:`پایه: ${fa(o.base)} مغازه • الان: ${fa(o.nShops)} مغازه • اضافه‌شده: ${fa(o.added)} از هدف ${fa(o.gN)}. فهرست زیر بر اساس شیت «جدید» است.`,
-        h:`<div class="wrap"><table><tr><th>#</th><th>مغازه</th><th>بوک</th></tr>${nw.map((s,i)=>`<tr><td>${fa(i+1)}</td><td>${shopA(s)}</td><td>${esc(s.book)}</td></tr>`).join('')}</table></div>`};}
+      const editMode=S.addedEdit;
+      let h='';
+      if(editMode){
+        // حالت ویرایش: نمایش لیست با دکمه حذف + امکان اضافه کردن
+        const nwSet=new Set(nw.map(s=>s.name));
+        const others=(CAL||[]).filter(s=>!nwSet.has(s.name)&&s.sheet!=='جدید').sort((a,b)=>a.name.localeCompare(b.name));
+        h=`<div class="wrap"><table><tr><th>#</th><th>مغازه</th><th>بوک</th><th>عملیات</th></tr>${nw.map((s,i)=>`<tr><td>${fa(i+1)}</td><td>${shopA(s)}</td><td>${esc(s.book)}</td><td><button class="btn sec sm" data-rem-new="${esc(s.name)}">حذف</button></td></tr>`).join('')}</table></div>`;
+        if(others.length>0){
+          h+=`<div class="sub" style="margin-top:16px">افزودن مغازه از سایر شیت‌ها</div><div class="wrap"><table><tr><th>مغازه</th><th>شیت</th><th>بوک</th><th>عملیات</th></tr>${others.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.sheet)}</td><td>${esc(s.book)}</td><td><button class="btn sm" data-add-new="${esc(s.name)}">➕ اضافه</button></td></tr>`).join('')}</table></div>`;
+        }
+      }else{
+        // حالت عادی
+        h=`<div class="wrap"><table><tr><th>#</th><th>مغازه</th><th>بوک</th></tr>${nw.map((s,i)=>`<tr><td>${fa(i+1)}</td><td>${shopA(s)}</td><td>${esc(s.book)}</td></tr>`).join('')}</table></div>`;
+      }
+      return {t:'مغازه جدید',d:`پایه: ${fa(o.base)} مغازه • الان: ${fa(o.nShops)} مغازه • اضافه‌شده: ${fa(o.added)} از هدف ${fa(o.gN)}.`,
+        h,edit:true};}
     case 'vit5':{const v=vit5();const no=v.all.filter(s=>!v.vit.includes(s));
       return {t:'ویترین آلبوم ۱۴۰۵',d:`${fa(v.vit.length)} مغازه ویترین دارد از ${fa(v.all.length)} مغازهٔ دارای آلبوم ۱۴۰۵.`+(ACC?'':' (فایل حساب‌داری بارگذاری نشده)'),
         h:`<div class="sub">دارای ویترین</div>${shopRows(v.vit.sort(byTot))}<div class="sub">بدون ویترین</div>${shopRows(no.sort(byTot))}`};}
@@ -1022,7 +1036,8 @@ function drillInfo(k){
 function drillPanel(g){
   const k=S.drill; if(!k||DRG[k]!==g) return '';
   const r=drillInfo(k); if(!r) return '';
-  return `<div class="drill" id="drill"><div class="dh"><div><h2>${r.t}</h2><p class="note">${r.d}</p></div><button class="dx" data-dx aria-label="بستن">×</button></div>${r.h}</div>`;
+  const editBtn=r.edit?`<button class="btn sec sm" data-toggle-edit style="margin-left:8px">${S.addedEdit?'✓ تمام':'✏️ ویرایش'}</button>`:'';
+  return `<div class="drill" id="drill"><div class="dh"><div><h2>${r.t}</h2><p class="note">${r.d}</p></div><div>${editBtn}<button class="dx" data-dx aria-label="بستن">×</button></div></div>${r.h}</div>`;
 }
 function viewOver(){
   const o=ovNums(),{target,c,sold,left,rem,need,pace,proj,inact,coll,shopM,repM,gN,added,cnt,nShops}=o;
@@ -1989,6 +2004,33 @@ async function syncJDate(){try{const r=await fetch('https://worldtimeapi.org/api
 showJDate();syncJDate();setInterval(showJDate,60000);
 const BDK='rionBkDate';
 function getBD(){try{const o=JSON.parse(localStorage.getItem(BDK)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}}
+function saveBD(){localStorage.setItem(BDK,JSON.stringify(getBD()))}
+function removeNewShop(name){
+  const BD=getBD();
+  const n=name.replace(/\s+/g,' ').trim();
+  const jy=jparts(new Date())[0];
+  if(BD[n]&&BD[n].log&&Array.isArray(BD[n].log)){
+    BD[n].log=BD[n].log.filter(lg=>!lg.t||!lg.t.includes('مغازه جدید')||!lg.d||+lg.d.split('/')[0]!==jy);
+    if(BD[n].log.length===0)delete BD[n];
+    saveBD();
+  }
+  draw();
+}
+function addNewShop(name){
+  const BD=getBD();
+  const n=name.replace(/\s+/g,' ').trim();
+  const jy=jparts(new Date())[0];
+  const d=jtoday();
+  if(!BD[n])BD[n]={log:[]};
+  if(!BD[n].log)BD[n].log=[];
+  const hasLog=BD[n].log.some(lg=>lg.t&&lg.t.includes('مغازه جدید')&&lg.d&&+lg.d.split('/')[0]===jy);
+  if(!hasLog){
+    BD[n].log.push({d,t:'مغازه جدید ثبت شد'});
+    BD[n].last=d;
+    saveBD();
+  }
+  draw();
+}
 function clSnap(cl){const m={},nz=s=>String(s??'').replace(/\s+/g,' ').trim();
   for(const [sn,rows] of Object.entries(cl)){const hi=hdrIdx(rows);if(hi<0)continue;const h=hdrOf(rows[hi]);
     if(h.filter(x=>x.startsWith('بوک')).length>1)continue;const nc=h.indexOf('نام مغازه'),cc=h.indexOf('شهر');
@@ -2543,7 +2585,21 @@ $('guide').onclick=e=>{
   if(b){S.tab=b.dataset.go;closeGuide();draw();scrollTo(0,0)}
 };
 function tapDrill(k){S.drill=S.drill===k?null:k;draw();if(S.drill){const el=$('drill');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}}
-$('app').addEventListener('click',e=>{const dx=e.target.closest&&e.target.closest('[data-dx]');if(dx){S.drill=null;draw();return}const td=e.target.closest&&e.target.closest('[data-d]');if(td){tapDrill(td.dataset.d);return}const c=e.target.closest&&e.target.closest('[data-csub]');if(c){S.csub=c.dataset.csub;draw();return}if(e.target.closest&&e.target.closest('.pb-click'))openGuide()});
+$('app').addEventListener('click',e=>{
+  const dx=e.target.closest&&e.target.closest('[data-dx]');
+  if(dx){S.drill=null;S.addedEdit=false;draw();return}
+  const ted=e.target.closest&&e.target.closest('[data-toggle-edit]');
+  if(ted){S.addedEdit=!S.addedEdit;draw();return}
+  const remNew=e.target.closest&&e.target.closest('[data-rem-new]');
+  if(remNew){removeNewShop(remNew.dataset.remNew);return}
+  const addNew=e.target.closest&&e.target.closest('[data-add-new]');
+  if(addNew){addNewShop(addNew.dataset.addNew);return}
+  const td=e.target.closest&&e.target.closest('[data-d]');
+  if(td){tapDrill(td.dataset.d);return}
+  const c=e.target.closest&&e.target.closest('[data-csub]');
+  if(c){S.csub=c.dataset.csub;draw();return}
+  if(e.target.closest&&e.target.closest('.pb-click'))openGuide()
+});
 $('app').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.pb-click')){e.preventDefault();openGuide();return}if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-d]')){e.preventDefault();tapDrill(e.target.closest('[data-d]').dataset.d)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGuide()});
 function lockView(){
