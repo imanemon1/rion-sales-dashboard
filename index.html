@@ -1655,6 +1655,13 @@ async function dsPush(){
   draw();
 }
 let DSSEL=new Set();
+function buildDiscEditUI(g,d){
+  const moveButtons=DS_SUB.filter(([k])=>k!==g).map(([k,l])=>`<button class="ds_move" data-to="${k}" style="padding:7px 14px;border:0;border-radius:8px;cursor:pointer;font:inherit;background:#1a6fc4;color:#fff">${l}</button>`).join('');
+  const typeName=DS_SUB.find(([k])=>k===g)?.[1]||'تخفیف';
+  const titleVal=esc(d.meta?.[g]?.title||'');
+  const descVal=esc(d.meta?.[g]?.desc||'');
+  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:10px;background:#f3f6fb;border-radius:8px"><span>جابجایی مغازه‌های تیک‌خورده به:</span>${moveButtons}<span class="note">(بعد از جابجایی «ذخیره» را بزنید)</span></div><div style="padding:14px;background:#f8fafc;border-radius:8px;margin-bottom:12px"><h3 style="margin:0 0 10px">ویرایش عنوان و توضیح</h3><div style="display:flex;flex-direction:column;gap:8px"><div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">عنوان برای ${typeName}:</label><input class="ds_meta" data-k="${g}" data-f="title" value="${titleVal}" placeholder="مثال: تخفیف ویژه" style="width:100%;padding:8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;max-width:400px"></div><div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">توضیح مختصر:</label><textarea class="ds_meta" data-k="${g}" data-f="desc" placeholder="توضیحات برای نمایش در کارت تخفیف" style="width:100%;padding:8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;min-height:60px;max-width:400px">${descVal}</textarea></div></div></div>`;
+}
 function dsWhere(d,g,n){return DS_SUB.filter(([k])=>k!==g&&d&&d.g&&d.g[k]&&d.g[k].shops&&d.g[k].shops[n]).map(([,l])=>l)}
 function dsTbl(d,g,mo,ed){
   const G=d.g[g];
@@ -1710,7 +1717,7 @@ function viewDisc(){
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px">${DS_SUB.map(([k,l])=>tab(k,l)).join('')}</div>
   <div class="note" style="margin-bottom:12px">${note} — واحد: ریال</div>
   <div class="note" id="ds_msg" style="margin-bottom:8px;color:${DSMSG.includes('⚠')?'var(--bad)':'inherit'}">${DSMSG||(DSDIRTY?'تغییرات ذخیره نشده':'')}</div>
-  ${ed?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:10px;background:#f3f6fb;border-radius:8px"><span>جابجایی مغازه‌های تیک‌خورده به:</span>${DS_SUB.filter(([k])=>k!==g).map(([k,l])=>`<button class="ds_move" data-to="${k}" style="padding:7px 14px;border:0;border-radius:8px;cursor:pointer;font:inherit;background:#1a6fc4;color:#fff">${l}</button>`).join('')}<span class="note">(بعد از جابجایی «ذخیره» را بزنید)</span></div><div style="padding:14px;background:#f8fafc;border-radius:8px;margin-bottom:12px"><h3 style="margin:0 0 10px">ویرایش عنوان و توضیح</h3><div style="display:flex;flex-direction:column;gap:8px"><div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">عنوان برای ${DS_SUB.find(([k])=>k===g)?.[1]||'تخفیف'}:</label><input class="ds_meta" data-k="${g}" data-f="title" value="${esc(d.meta?.[g]?.title||'')}" placeholder="مثال: تخفیف ویژه" style="width:100%;padding:8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;max-width:400px"></div><div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">توضیح مختصر:</label><textarea class="ds_meta" data-k="${g}" data-f="desc" placeholder="توضیحات برای نمایش در کارت تخفیف" style="width:100%;padding:8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;min-height:60px;max-width:400px">${esc(d.meta?.[g]?.desc||'')}</textarea></div></div></div>`:''
+  ${ed?buildDiscEditUI(g,d):''}
   <div class="wrap" style="overflow-x:auto" id="ds_tbl">${dsTbl(d,g,mo,ed)}</div></div>${pick}`;
 }
 function dsOne(g,o){if(g==='t')return dsOut(dsStair(o.qn));if(g==='y')return dsOut(Math.max(0,o.qn-30)*3e5);if(g==='f')return dsOut(o.n*(dsM(o.n)>10?5:0)/100);const r=dsM(o.n)>50?10:dsM(o.n)>10?5:0;return dsOut(o.n*r/100)}
