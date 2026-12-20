@@ -928,7 +928,21 @@ function NEWSH(){
   const y='y'+g2j(...new Date().toISOString().slice(0,10).split('-').map(Number))[0];
   let R={};try{R=JSON.parse(localStorage.getItem('rionNewReg')||'{}')}catch(e){}
   const set=new Set(R.y===y?R.n:[]),n0=set.size;
-  (CAL||[]).forEach(s=>{if(s.sheet==='جدید')set.add(s.name)});
+  // از تاریخچه BD برای یافتن مغازه‌های جدید در همه شیت‌ها استفاده می‌کنیم
+  const bd=getBD(),jy=jparts(new Date())[0]; // سال شمسی جاری
+  (CAL||[]).forEach(s=>{
+    const nm=s.name.replace(/\s+/g,' ').trim();
+    // اگر در شیت "جدید" است یا در BD امسال با پیام "مغازه جدید" ثبت شده
+    if(s.sheet==='جدید')set.add(s.name);
+    else if(bd[nm]&&bd[nm].log){
+      const hasNew=bd[nm].log.some(l=>{
+        if(!l.d||!l.t)return false;
+        const yr=+l.d.split('/')[0]; // سال شمسی از تاریخ
+        return yr===jy&&l.t.includes('مغازه جدید');
+      });
+      if(hasNew)set.add(s.name);
+    }
+  });
   if(set.size!==n0||R.y!==y)localStorage.setItem('rionNewReg',JSON.stringify({y,n:[...set]}));
   return (CAL||[]).filter(s=>set.has(s.name));
 }
