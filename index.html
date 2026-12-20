@@ -2380,8 +2380,7 @@ function saveSheetMoves(moves){
 function viewTransfer(){
   const waitSheet='منتظر تخصیص';
   const waitData=D.shops.filter(s=>s.sheet===waitSheet);
-  const allSheets=new Set(D.shops.map(s=>s.sheet)).add('نماینده');
-  const allSheetArr=Array.from(allSheets).filter(s=>s!==waitSheet).sort();
+  const allSheetArr=Object.keys(CAL).filter(s=>s!==waitSheet && s!=='نماینده').sort();
   const moves=getSheetMoves();
   const applied=Object.keys(moves).length;
   if(!waitData.length)return `<div class="box"><h2>انتقال مغازه‌ها</h2><p style="color:#22c55e;font-weight:600">✓ تمام مغازه‌ها تخصیص یافته‌اند!</p><p class="note">تمام ${D.shops.length} مغازه در شیت‌های صحیح قرار دارند.</p></div>`;
