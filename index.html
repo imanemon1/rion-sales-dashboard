@@ -1973,7 +1973,7 @@ function viewCList(){
   <div id="cl_msg" class="note"></div>
   ${legend}
   <datalist id="cl_cities">${[...cities].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
-  <div id="cl_chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;direction:rtl">${names.map(n=>`<button class="btn ${n===S.clsel?'':'sec'} cl_chip" data-s="${esc(n)}">${esc(n)} <span style="opacity:.7;font-size:12px">${fa(cntOf(n))}</span></button>`).join('')}</div>
+  <div id="cl_chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;direction:rtl">${names.map(n=>`<button class="btn ${n===S.clsel?'':'sec'} cl_chip" data-s="${esc(n)}" ${edit?'draggable="true"':''}>${esc(n)} <span style="opacity:.7;font-size:12px">${fa(cntOf(n))}</span></button>`).join('')}</div>
   <div id="cl_row" style="direction:rtl">${secs}</div>
   <div id="cl_val">${clValHTML()}${clUnmHTML()}</div></div>`}
 const GH={repo:'imanemon1/rion-sales-dashboard',branch:'main',path:'kalite/calist.json',accPath:'kalite/accounting.json',ignPath:'kalite/ignored.json',aliasPath:'kalite/alias.json',fuPath:'kalite/followup.json',dsPath:'kalite/discount.json',ordPath:'kalite/orders.json'};
@@ -2120,10 +2120,42 @@ function bindCList(){
     if(t.classList.contains('cl_pk2')){clPickDone(t.dataset.n,t.dataset.s,t.dataset.v);return}
     if(t.classList.contains('cl_pkx')){const b=document.getElementById('cl_pick');if(b)b.remove();return}
   });
+  let draggedSheet=null;
+  app.addEventListener('dragstart',e=>{
+    if(!edit||!e.target.closest('.cl_chip'))return;
+    draggedSheet=e.target.closest('.cl_chip').dataset.s;
+    e.dataTransfer.effectAllowed='move';
+  });
+  app.addEventListener('dragover',e=>{
+    if(!draggedSheet)return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect='move';
+  });
+  app.addEventListener('drop',e=>{
+    if(!draggedSheet||!edit)return;
+    e.preventDefault();
+    const target=e.target.closest('.cl_chip');
+    if(!target||target.dataset.s===draggedSheet)return;
+    const targetSheet=target.dataset.s;
+    const sheetOrder=Object.keys(CLW);
+    const fromIdx=sheetOrder.indexOf(draggedSheet);
+    const toIdx=sheetOrder.indexOf(targetSheet);
+    if(fromIdx===-1||toIdx===-1)return;
+    const newOrder=[...sheetOrder];
+    newOrder.splice(fromIdx,1);
+    newOrder.splice(toIdx,0,draggedSheet);
+    const newCLW={};
+    newOrder.forEach(n=>{newCLW[n]=CLW[n]});
+    Object.keys(CLW).forEach(k=>delete CLW[k]);
+    Object.assign(CLW,newCLW);
+    draggedSheet=null;
+    keepDraw();
+    msg('ترتیب شیت‌ها به‌روز شد');
+  });
   app.onclick=e=>{
     if(e.target.closest('#cl_ny')){const ks=yearKeys(),n=Math.max(...ks)+1,c=getYC();if(n>9){alert('حداکثر تا رقم ۹ پشتیبانی می‌شود.');return}
       c[n]='#'+Math.floor(Math.random()*0xd0d0d0+0x202020).toString(16).padStart(6,'0');localStorage.setItem('rionYC',JSON.stringify(c));applyYC();draw();return}
-    const chp=e.target.closest('.cl_chip');if(chp){S.clsel=chp.dataset.s;draw();return}
+    const chp=e.target.closest('.cl_chip');if(chp&&!draggedSheet){S.clsel=chp.dataset.s;draw();return}
     const t=e.target.closest('button');if(!t)return;
     if(t.classList.contains('cl_go')){const q=document.querySelector(`.cl_in[data-s="${CSS.escape(t.dataset.s)}"][data-r="${t.dataset.r}"][data-c="${t.dataset.c}"]`);S.clsel=t.dataset.s;S.clm='edit';draw();const q2=document.querySelector(`.cl_in[data-s="${CSS.escape(t.dataset.s)}"][data-r="${t.dataset.r}"][data-c="${t.dataset.c}"]`);if(q2){q2.scrollIntoView({block:'center'});q2.focus();q2.select()}return}
     if(t.classList.contains('cl_udef')){const n=t.dataset.n;const sn=prompt('شیت (شهر یا راسته) برای «'+n+'»؟\n'+Object.keys(CLW).join('، '));if(!sn)return;
