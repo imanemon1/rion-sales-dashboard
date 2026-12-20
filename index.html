@@ -1613,7 +1613,7 @@ function codeTable(list,tot,mx){
 }
 /* ---- discount (تخفیف) ---- */
 let DSC=null;
-function getDS(){if(!DSC){try{DSC=JSON.parse(localStorage.getItem('rionDisc')||'null')}catch(e){}if(!DSC||typeof DSC!=='object'||Array.isArray(DSC))DSC={};DSC.unit='rial';DSC.g=DSC.g||{};['p','t','y','f'].forEach(k=>{DSC.g[k]=DSC.g[k]||{shops:{}}});DSC.g.t.tiers=DSC.g.t.tiers||''}return DSC}
+function getDS(){if(!DSC){try{DSC=JSON.parse(localStorage.getItem('rionDisc')||'null')}catch(e){}if(!DSC||typeof DSC!=='object'||Array.isArray(DSC))DSC={};DSC.unit='rial';DSC.g=DSC.g||{};['p','t','y','f'].forEach(k=>{DSC.g[k]=DSC.g[k]||{shops:{}}});DSC.g.t.tiers=DSC.g.t.tiers||'';DSC.meta=DSC.meta||{p:{title:'',desc:''},t:{title:'',desc:''},y:{title:'',desc:''},f:{title:'',desc:''}}}return DSC}
 const dsSave=()=>localStorage.setItem('rionDisc',JSON.stringify(getDS()));
 const dsSum=(s,m)=>{const o={a:0,r:0,q:0,qr:0};if(!ACC||!s.acc)return o;const cs=new Set(s.acc.cust);
   ACC.rows.forEach(x=>{if(x[6]!==m||!isAct(x[3])||!cs.has(x[0]))return;if(x[4]<0){o.r+=Math.abs(x[5]);o.qr+=Math.abs(x[4])}else{o.a+=x[5];o.q+=x[4]}});
@@ -1710,7 +1710,7 @@ function viewDisc(){
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px">${DS_SUB.map(([k,l])=>tab(k,l)).join('')}</div>
   <div class="note" style="margin-bottom:12px">${note} — واحد: ریال</div>
   <div class="note" id="ds_msg" style="margin-bottom:8px;color:${DSMSG.includes('⚠')?'var(--bad)':'inherit'}">${DSMSG||(DSDIRTY?'تغییرات ذخیره نشده':'')}</div>
-  ${ed?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:10px;background:#f3f6fb;border-radius:8px"><span>جابجایی مغازه‌های تیک‌خورده به:</span>${DS_SUB.filter(([k])=>k!==g).map(([k,l])=>`<button class="ds_move" data-to="${k}" style="padding:7px 14px;border:0;border-radius:8px;cursor:pointer;font:inherit;background:#1a6fc4;color:#fff">${l}</button>`).join('')}<span class="note">(بعد از جابجایی «ذخیره» را بزنید)</span></div>`:''}
+  ${ed?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:10px;background:#f3f6fb;border-radius:8px"><span>جابجایی مغازه‌های تیک‌خورده به:</span>${DS_SUB.filter(([k])=>k!==g).map(([k,l])=>`<button class="ds_move" data-to="${k}" style="padding:7px 14px;border:0;border-radius:8px;cursor:pointer;font:inherit;background:#1a6fc4;color:#fff">${l}</button>`).join('')}<span class="note">(بعد از جابجایی «ذخیره» را بزنید)</span></div>`:''}  ${ed?`<div style="padding:14px;background:#f8fafc;border-radius:8px;margin-bottom:12px"><h3 style="margin:0 0 10px">ویرایش عنوان و توضیح</h3><div style="display:flex;flex-direction:column;gap:8px"><div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">عنوان برای ${DS_SUB.find(([k])=>k===g)?.[1]||'تخفیف'}:</label><input class="ds_meta" data-k="${g}" data-f="title" value="${esc(d.meta?.[g]?.title||'')}" placeholder="مثال: تخفیف ویژه" style="width:100%;padding:8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;max-width:400px"></div><div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">توضیح مختصر:</label><textarea class="ds_meta" data-k="${g}" data-f="desc" placeholder="توضیحات برای نمایش در کارت تخفیف" style="width:100%;padding:8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;min-height:60px;max-width:400px">${esc(d.meta?.[g]?.desc||'')}</textarea></div></div></div>`:''}
   <div class="wrap" style="overflow-x:auto" id="ds_tbl">${dsTbl(d,g,mo,ed)}</div></div>${pick}`;
 }
 function dsOne(g,o){if(g==='t')return dsOut(dsStair(o.qn));if(g==='y')return dsOut(Math.max(0,o.qn-30)*3e5);if(g==='f')return dsOut(o.n*(dsM(o.n)>10?5:0)/100);const r=dsM(o.n)>50?10:dsM(o.n)>10?5:0;return dsOut(o.n*r/100)}
@@ -1788,6 +1788,7 @@ function bindDisc(){
   const app=$('app'),d=getDS();
   app.onchange=e=>{const el=e.target;
     if(el.classList.contains('ds_own')){d.owners=d.owners||{};const v=el.value.trim();if(v)d.owners[el.dataset.n]=v;else delete d.owners[el.dataset.n];DSDIRTY=true;dsSave();DSMSG='';$('ds_msg').textContent='تغییرات ذخیره نشده — «ذخیره» را بزنید';return}
+    if(el.classList.contains('ds_meta')){d.meta=d.meta||{p:{title:'',desc:''},t:{title:'',desc:''},y:{title:'',desc:''},f:{title:'',desc:''}};const k=el.dataset.k,f=el.dataset.f;d.meta[k]=d.meta[k]||{title:'',desc:''};d.meta[k][f]=el.value;DSDIRTY=true;dsSave();DSMSG='';$('ds_msg').textContent='تغییرات ذخیره نشده — «ذخیره» را بزنید';return}
     if(el.id==='ds_m'){S.dm=+el.value;draw();return}
     if(el.classList.contains('ds_mv')){if(el.checked)DSSEL.add(el.dataset.n);else DSSEL.delete(el.dataset.n);return}
     if(el.classList.contains('ds_ck')){const G=d.g[S.ds||'p'],n=el.dataset.n;if(el.checked)G.shops[n]=G.shops[n]||{};else delete G.shops[n];
