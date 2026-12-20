@@ -771,7 +771,6 @@ const bStock=c=>{const l=BOLT[bKey(c)];return l?l.reduce((a,x)=>a+x[1],0):null};
 function boltTable(c){const l=BOLT[bKey(c)];if(!l||!l.length)return '<p class="note">طاقه‌ای در انبار نیست.</p>';const tot=l.reduce((a,x)=>a+x[1],0);return `<p class="note">${fa(l.length)} طاقه · جمع ${fm(Math.round(tot*10)/10)} متر</p><div class="wrap"><table class="bt"><tr><th>#</th><th>ردیابی</th><th class="n">متراژ</th></tr>${l.map((x,i)=>`<tr><td>${fa(i+1)}</td><td>${fa(x[0])}</td><td class="n"><b>${fm(x[1])}</b></td></tr>`).join('')}</table></div>`}
 function boltModal(c){modal(`<h3 dir="ltr" style="text-align:right">${esc(c)}</h3><h4>طاقه‌های موجود در انبار</h4>${boltTable(c)}`)}
 try{const s=JSON.parse(localStorage.getItem('rionWH')||'null');if(s&&s.fac)WH=s}catch(e){}
-try{const b=JSON.parse(localStorage.getItem('rionBolt')||'null');if(b&&!Array.isArray(b)&&typeof b==='object'){for(const k of Object.keys(BOLT))delete BOLT[k];Object.assign(BOLT,b)}}catch(e){}
 function whParseXml(t){
   const dec=s=>{const d=document.createElement('textarea');d.innerHTML=s;return d.value};
   const out=[];
@@ -786,7 +785,6 @@ function whBuild(rows){
   const K=s=>String(s==null?'':s).replace(/\u064A/g,'\u06CC').replace(/\u0643/g,'\u06A9').trim();
   const stk={};STK.forEach(x=>{stk[K(x.c)]=x});
   const W={waste:Array(8).fill(0),extra:Array(8).fill(0),fac:{paya:{m:0,v:0,n:{}},delvan:{m:0,v:0,n:{}}},n:0};
-  const _bal={};
   rows.forEach(r=>{
     if(r.length<13||!K(r[3])||!K(r[11]))return;
     const q=parseFloat(r[4]),m=parseInt(r[11])-1;
@@ -799,40 +797,19 @@ function whBuild(rows){
       const F=W.fac[f];F.m+=q;const p=(stk[c]&&stk[c].p)||0;F.v+=q*p;
       const d=F.n[c]||(F.n[c]=[0,0]);d[0]+=q;if(q>0)d[1]++;W.n++;
     }
-    if(r.length>=7&&K(r[3])&&K(r[5])){
-      const bal=parseFloat(r[6]);
-      if(!isNaN(bal))_bal[K(r[3])+','+K(r[5])]=bal;
-    }
   });
   for(const F of Object.values(W.fac)){
     F.top=Object.entries(F.n).filter(([k,v])=>v[0]>0).map(([k,v])=>[k,Math.round(v[0]*10)/10,v[1]]).sort((a,b)=>b[1]-a[1]).slice(0,8);
     delete F.n;F.m=Math.round(F.m*10)/10;F.v=Math.round(F.v);
   }
   W.tot=rows.length;W.waste=W.waste.map(x=>Math.round(x*10)/10);W.extra=W.extra.map(x=>Math.round(x*10)/10);
-  const newBolt={};
-  for(const [k,v] of Object.entries(_bal)){
-    const[c,tr]=k.split(',');
-    if(v>0.0001){
-      if(!newBolt[c])newBolt[c]=[];
-      newBolt[c].push([isNaN(tr)?tr:parseInt(tr),Math.round(v*10)/10]);
-    }
-  }
-  for(const l of Object.values(newBolt))l.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
-  for(const k of Object.keys(BOLT))delete BOLT[k];
-  Object.assign(BOLT,newBolt);
-  console.log('[WH] موجودی انبار آپدیت شد:',Object.keys(newBolt).length,'کد');
-  Object.entries(newBolt).slice(0,5).forEach(([c,list])=>{
-    const tot=list.reduce((s,x)=>s+x[1],0);
-    console.log('  کد',c+':',list.length,'طاقه، جمع',Math.round(tot*10)/10,'متر');
-  });
-  try{localStorage.setItem('rionBolt',JSON.stringify(BOLT))}catch(e){}
   return W;
 }
 const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const DEF={target:40000,newGoal:80,base:null};
 const getCfg=()=>{try{return {...DEF,...JSON.parse(localStorage.getItem('rionCfg')||'{}')}}catch(e){return {...DEF}}};
 const setCfg=c=>localStorage.setItem('rionCfg',JSON.stringify(c));
-const TABS=[['over','نمای کلی'],['shops','همه مغازه‌ها'],['inactive','بی‌خرید / راکد'],['fu','پیگیری'],['collect','جمع‌آوری بوک'],['stock','انبار و سفارش'],['repc','فروش نماینده‌ها'],['sheets','شهرها، راسته‌ها و نماینده‌ها'],['transfer','انتقال مغازه‌ها'],['codes','کدها'],['years','مقایسه سال‌ها'],['plan','پخش کشور'],['clist','لیست پخش کالیته'],['disc','تخفیف'],['pg','فروش از پیج'],['pricelist','لیست قیمت']];
+const TABS=[['over','نمای کلی'],['shops','همه مغازه‌ها'],['inactive','بی‌خرید / راکد'],['fu','پیگیری'],['collect','جمع‌آوری بوک'],['stock','انبار و سفارش'],['repc','فروش نماینده‌ها'],['sheets','شهرها، راسته‌ها و نماینده‌ها'],['codes','کدها'],['years','مقایسه سال‌ها'],['plan','پخش کشور'],['clist','لیست پخش کالیته'],['disc','تخفیف'],['pg','فروش از پیج']];
 const STL={ok:'فعال',g1:'یک ماه بی‌خرید',g2:'دو ماه بی‌خرید',g3:'سه ماه+ بی‌خرید',never:'بدون خرید'};
 const mcell=(v,cls='',attr='')=>`<td class="n ${cls}" ${attr}>${v==null?'':fa(v)}</td>`;
 const fa=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:1});
@@ -928,21 +905,7 @@ function NEWSH(){
   const y='y'+g2j(...new Date().toISOString().slice(0,10).split('-').map(Number))[0];
   let R={};try{R=JSON.parse(localStorage.getItem('rionNewReg')||'{}')}catch(e){}
   const set=new Set(R.y===y?R.n:[]),n0=set.size;
-  // از تاریخچه BD برای یافتن مغازه‌های جدید در همه شیت‌ها استفاده می‌کنیم
-  const bd=getBD(),jy=jparts(new Date())[0]; // سال شمسی جاری
-  (CAL||[]).forEach(s=>{
-    const nm=s.name.replace(/\s+/g,' ').trim();
-    // اگر در شیت "جدید" است یا در BD امسال با پیام "مغازه جدید" ثبت شده
-    if(s.sheet==='جدید')set.add(s.name);
-    else if(bd[nm]&&bd[nm].log){
-      const hasNew=bd[nm].log.some(l=>{
-        if(!l.d||!l.t)return false;
-        const yr=+l.d.split('/')[0]; // سال شمسی از تاریخ
-        return yr===jy&&l.t.includes('مغازه جدید');
-      });
-      if(hasNew)set.add(s.name);
-    }
-  });
+  (CAL||[]).forEach(s=>{if(s.sheet==='جدید')set.add(s.name)});
   if(set.size!==n0||R.y!==y)localStorage.setItem('rionNewReg',JSON.stringify({y,n:[...set]}));
   return (CAL||[]).filter(s=>set.has(s.name));
 }
@@ -998,29 +961,8 @@ function drillInfo(k){
         h:shopRows(by(['g1','g2','g3']).sort(byLast))};
     case 'added':{
       const nw=NEWSH();
-      const editMode=S.addedEdit;
-      let h='';
-      if(editMode){
-        // حالت ویرایش: نمایش لیست با دکمه حذف + امکان اضافه کردن
-        const nwSet=new Set(nw.map(s=>s.name));
-        const others=(CAL||[]).filter(s=>!nwSet.has(s.name)&&s.sheet!=='جدید').sort((a,b)=>a.name.localeCompare(b.name));
-        h=`<div class="wrap"><table><tr><th>#</th><th>مغازه</th><th>بوک</th><th>عملیات</th></tr>${nw.map((s,i)=>`<tr><td>${fa(i+1)}</td><td>${shopA(s)}</td><td>${esc(s.book)}</td><td><button class="btn sec sm" data-rem-new="${esc(s.name)}">حذف</button></td></tr>`).join('')}</table></div>`;
-        if(others.length>0){
-          const bySheet={};
-          others.forEach(s=>{if(!bySheet[s.sheet])bySheet[s.sheet]=[];bySheet[s.sheet].push(s)});
-          h+=`<div class="sub" style="margin-top:16px">افزودن مغازه از سایر شیت‌ها</div>`;
-          Object.keys(bySheet).sort().forEach(sheet=>{
-            const shops=bySheet[sheet];
-            const uid='sheet_'+sheet.replace(/\s+/g,'_');
-            h+=`<div style="margin-top:12px"><div class="tap" data-toggle-sheet="${uid}" role="button" style="padding:8px 12px;background:#f0f4f9;border-radius:6px;cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center"><span style="font-weight:500">${esc(sheet)} <span style="font-size:12px;color:#7a8495">(${fa(shops.length)})</span></span><span style="font-size:12px">▼</span></div><div class="wrap" id="${uid}" style="display:none;margin-top:8px"><table><tr><th>مغازه</th><th>بوک</th><th>عملیات</th></tr>${shops.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.book)}</td><td><button class="btn sm" data-add-new="${esc(s.name)}">➕ اضافه</button></td></tr>`).join('')}</table></div></div>`;
-          });
-        }
-      }else{
-        // حالت عادی
-        h=`<div class="wrap"><table><tr><th>#</th><th>مغازه</th><th>بوک</th></tr>${nw.map((s,i)=>`<tr><td>${fa(i+1)}</td><td>${shopA(s)}</td><td>${esc(s.book)}</td></tr>`).join('')}</table></div>`;
-      }
-      return {t:'مغازه جدید',d:`پایه: ${fa(o.base)} مغازه • الان: ${fa(o.nShops)} مغازه • اضافه‌شده: ${fa(o.added)} از هدف ${fa(o.gN)}.`,
-        h,edit:true};}
+      return {t:'مغازه جدید',d:`پایه: ${fa(o.base)} مغازه • الان: ${fa(o.nShops)} مغازه • اضافه‌شده: ${fa(o.added)} از هدف ${fa(o.gN)}. فهرست زیر بر اساس شیت «جدید» است.`,
+        h:`<div class="wrap"><table><tr><th>#</th><th>مغازه</th><th>بوک</th></tr>${nw.map((s,i)=>`<tr><td>${fa(i+1)}</td><td>${shopA(s)}</td><td>${esc(s.book)}</td></tr>`).join('')}</table></div>`};}
     case 'vit5':{const v=vit5();const no=v.all.filter(s=>!v.vit.includes(s));
       return {t:'ویترین آلبوم ۱۴۰۵',d:`${fa(v.vit.length)} مغازه ویترین دارد از ${fa(v.all.length)} مغازهٔ دارای آلبوم ۱۴۰۵.`+(ACC?'':' (فایل حساب‌داری بارگذاری نشده)'),
         h:`<div class="sub">دارای ویترین</div>${shopRows(v.vit.sort(byTot))}<div class="sub">بدون ویترین</div>${shopRows(no.sort(byTot))}`};}
@@ -1043,8 +985,7 @@ function drillInfo(k){
 function drillPanel(g){
   const k=S.drill; if(!k||DRG[k]!==g) return '';
   const r=drillInfo(k); if(!r) return '';
-  const editBtn=r.edit?`<button class="btn sec sm" data-toggle-edit style="margin-left:8px">${S.addedEdit?'✓ تمام':'✏️ ویرایش'}</button>`:'';
-  return `<div class="drill" id="drill"><div class="dh"><div><h2>${r.t}</h2><p class="note">${r.d}</p></div><div>${editBtn}<button class="dx" data-dx aria-label="بستن">×</button></div></div>${r.h}</div>`;
+  return `<div class="drill" id="drill"><div class="dh"><div><h2>${r.t}</h2><p class="note">${r.d}</p></div><button class="dx" data-dx aria-label="بستن">×</button></div>${r.h}</div>`;
 }
 function viewOver(){
   const o=ovNums(),{target,c,sold,left,rem,need,pace,proj,inact,coll,shopM,repM,gN,added,cnt,nShops}=o;
@@ -1561,8 +1502,7 @@ function buildAcc(rows){
     const u=cust[c]||(cust[c]={name:c,cg:'',tot:0,act:0,amt:0,mo:Array(13).fill(0),codes:{},n:0});
     if(cg&&!u.cg)u.cg=cg;const di_=dIso(d);if(di_&&di_>(u.ld||''))u.ld=di_;u.tot+=q;u.amt+=a;u.n++;u.mo[m]+=q;if(isAct(g))u.act+=q;
     const uc=u.codes[k]||(u.codes[k]={q:0,g,mo:Array(13).fill(0)});uc.q+=q;uc.mo[m]+=q;
-    const o=code[k]||(code[k]={code:k,g,act:isAct(g),gm:-1,q:0,amt:0,mo:Array(13).fill(0),cu:{}});
-    if(m>o.gm){o.gm=m;o.g=String(g||'').trim();o.act=isAct(g)}
+    const o=code[k]||(code[k]={code:k,g,act:isAct(g),q:0,amt:0,mo:Array(13).fill(0),cu:{}});
     o.q+=q;o.amt+=a;o.mo[m]+=q;o.cu[c]=(o.cu[c]||0)+q;(o.ev=o.ev||[]).push([c,d,q,a]);
   });
   const unm=[],fz=[];
@@ -1581,22 +1521,6 @@ function buildAcc(rows){
   Object.values(code).forEach(o=>{o.nc=Object.values(o.cu).filter(v=>v>0).length;o.last=0;for(let i=12;i>=1;i--)if(o.mo[i]>0){o.last=i;break}});
   const RET={};rows.forEach(r=>{if(r[4]<0){const x=RET[r[0]]||(RET[r[0]]={name:r[0],q:0,a:0,mo:Array(13).fill(0),L:[]});x.q+=r[4];x.a+=r[5];x.mo[r[6]]+=r[4];x.L.push(r)}});
   ACC={RET,rows,cust,code,maxM,unm,fz,total:Object.values(cust).reduce((a,u)=>a+u.tot,0)};
-  syncStkGroups();
-}
-/* گروه کدهای آلبوم را از اکسل حساب‌داری (جدیدترین ماه) می‌گیرد؛ کدهای بدون ردیف در اکسل، گروه قبلی خود را نگه می‌دارند */
-function syncStkGroups(){
-  if(!ACC||!ACC.code)return 0;
-  if(typeof STK==='undefined'||!STK||!STK.length)return 0;
-  const idx={};Object.keys(ACC.code).forEach(k=>{idx[nz(k)]=ACC.code[k]});
-  let n=0;
-  STK.forEach(x=>{
-    const v=idx[nz(x.c)];
-    if(!v){if(x.g){x.g=null;x.gsrc=null;n++}return}
-    const g=String(v.g||'').trim();if(!g)return;
-    x.gsrc=g;if(g!==x.g){x.g=g;n++}
-  });
-  _ALB=null;window._vm=null;
-  return n;
 }
 const fm=v=>fa(Math.round(v*10)/10);
 function dsn(k){const s=String(k),n=s.match(/\d+/g)||[];let d=n[0]||'',c='';const m=s.match(/[A-Za-z]-?\s?(\d+)/g);
@@ -1613,7 +1537,7 @@ function codeTable(list,tot,mx){
 }
 /* ---- discount (تخفیف) ---- */
 let DSC=null;
-function getDS(){if(!DSC){try{DSC=JSON.parse(localStorage.getItem('rionDisc')||'null')}catch(e){}if(!DSC||typeof DSC!=='object'||Array.isArray(DSC))DSC={};DSC.unit='rial';DSC.g=DSC.g||{};['p','t','y','f'].forEach(k=>{DSC.g[k]=DSC.g[k]||{shops:{}}});DSC.g.t.tiers=DSC.g.t.tiers||'';DSC.meta=DSC.meta||{p:{title:'',desc:''},t:{title:'',desc:''},y:{title:'',desc:''},f:{title:'',desc:''}}}return DSC}
+function getDS(){if(!DSC){try{DSC=JSON.parse(localStorage.getItem('rionDisc')||'null')}catch(e){}if(!DSC||typeof DSC!=='object'||Array.isArray(DSC))DSC={};DSC.unit='rial';DSC.g=DSC.g||{};['p','t','y','f'].forEach(k=>{DSC.g[k]=DSC.g[k]||{shops:{}}});DSC.g.t.tiers=DSC.g.t.tiers||''}return DSC}
 const dsSave=()=>localStorage.setItem('rionDisc',JSON.stringify(getDS()));
 const dsSum=(s,m)=>{const o={a:0,r:0,q:0,qr:0};if(!ACC||!s.acc)return o;const cs=new Set(s.acc.cust);
   ACC.rows.forEach(x=>{if(x[6]!==m||!isAct(x[3])||!cs.has(x[0]))return;if(x[4]<0){o.r+=Math.abs(x[5]);o.qr+=Math.abs(x[4])}else{o.a+=x[5];o.q+=x[4]}});
@@ -1655,13 +1579,6 @@ async function dsPush(){
   draw();
 }
 let DSSEL=new Set();
-function buildDiscEditUI(g,d){
-  const moveButtons=DS_SUB.filter(([k])=>k!==g).map(([k,l])=>`<button class="ds_move" data-to="${k}" style="padding:7px 14px;border:0;border-radius:8px;cursor:pointer;font:inherit;background:#1a6fc4;color:#fff">${l}</button>`).join('');
-  const typeName=DS_SUB.find(([k])=>k===g)?.[1]||'تخفیف';
-  const titleVal=esc(d.meta?.[g]?.title||'');
-  const descVal=esc(d.meta?.[g]?.desc||'');
-  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:10px;background:#f3f6fb;border-radius:8px"><span>جابجایی مغازه‌های تیک‌خورده به:</span>${moveButtons}<span class="note">(بعد از جابجایی «ذخیره» را بزنید)</span></div><div style="padding:14px;background:#f8fafc;border-radius:8px;margin-bottom:12px"><h3 style="margin:0 0 10px">ویرایش عنوان و توضیح</h3><div style="display:flex;flex-direction:column;gap:8px"><div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">عنوان برای ${typeName}:</label><input class="ds_meta" data-k="${g}" data-f="title" value="${titleVal}" placeholder="مثال: تخفیف ویژه" style="width:100%;padding:8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;max-width:400px"></div><div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">توضیح مختصر:</label><textarea class="ds_meta" data-k="${g}" data-f="desc" placeholder="توضیحات برای نمایش در کارت تخفیف" style="width:100%;padding:8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;min-height:60px;max-width:400px">${descVal}</textarea></div></div></div>`;
-}
 function dsWhere(d,g,n){return DS_SUB.filter(([k])=>k!==g&&d&&d.g&&d.g[k]&&d.g[k].shops&&d.g[k].shops[n]).map(([,l])=>l)}
 function dsTbl(d,g,mo,ed){
   const G=d.g[g];
@@ -1674,8 +1591,6 @@ function dsTbl(d,g,mo,ed){
   rows.sort((a,b)=>key(b)-key(a));
   window.DS_ROWS=rows;window.DS_MO=mo;
   const tot=rows.reduce((a,x)=>a+(x.disc||0),0);
-  const totN=rows.reduce((a,x)=>a+(x.miss?0:x.s.n||0),0);
-  const totQn=rows.reduce((a,x)=>a+(x.miss?0:x.s.qn||0),0);
   const th='padding:8px 10px;background:#f3f6fb;color:#334;font-weight:600;border-bottom:1px solid #e2e7f0;white-space:nowrap';
   const td='padding:8px 10px;border-bottom:1px solid #eef1f6;white-space:nowrap';
   return `<table style="width:100%;border-collapse:collapse">
@@ -1684,7 +1599,7 @@ function dsTbl(d,g,mo,ed){
     if(x.miss)return `<tr><td style="${td}">${esc(x.k)}</td><td style="${td}" colspan="${DS_COLS[g].length+2}">در لیست پیدا نشد</td>${dl}</tr>`;
     const o=x.s;const cells=`<td style="${td}" class="n">${fa(Math.round(o.a))}</td><td style="${td}" class="n">${fa(Math.round(o.r))}</td><td style="${td}" class="n">${fa(Math.round(o.n))}</td><td style="${td}" class="n">${fa(Math.round(o.qn*10)/10)} متر</td><td style="${td}" class="n">${fa(Math.round(x.r*10)/10)}٪</td>`;
     return `<tr ${!ed&&!x.miss?`class="ds_row" data-n="${esc(x.k)}" style="cursor:pointer"`:''}><td style="${td}">${esc(x.k)}${!ed&&!x.miss?' 🖼':''}</td><td style="${td}">${esc(x.sh||'')}</td>${cells}<td style="${td}" class="n"><b>${fa(Math.round(x.disc))}</b></td>${dl}</tr>`}).join('')||`<tr><td style="${td}" colspan="${DS_COLS[g].length+3+(ed?1:0)}">هنوز مغازه‌ای در لیست نیست.</td></tr>`}
-  <tr><td style="${td};background:#f8fafc" colspan="2"><b>جمع ${MONTHS[mo-1]}</b></td><td style="${td};background:#f8fafc;" class="n"></td><td style="${td};background:#f8fafc;" class="n"></td><td style="${td};background:#f8fafc" class="n"><b>${fa(Math.round(totN))} میلیون</b></td><td style="${td};background:#f8fafc" class="n"><b>${fa(Math.round(totQn*10)/10)} متر</b></td><td style="${td};background:#f8fafc" class="n"></td><td style="${td};background:#f8fafc" class="n"><b>${fa(Math.round(tot))} ریال</b></td>${ed?`<td style="${td};background:#f8fafc"></td>`:''}</tr></table>`;
+  <tr><td style="${td};background:#f8fafc" colspan="${DS_COLS[g].length+2}"><b>جمع تخفیف ${MONTHS[mo-1]}</b></td><td style="${td};background:#f8fafc" class="n"><b>${fa(Math.round(tot))} ریال</b></td>${ed?`<td style="${td};background:#f8fafc"></td>`:''}</tr></table>`;
 }
 function viewDisc(){
   const d=getDS(),mo=S.dm||S.cur,g=S.ds||'p',G=d.g[g],ed=!!S.dsEd;
@@ -1717,7 +1632,7 @@ function viewDisc(){
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px">${DS_SUB.map(([k,l])=>tab(k,l)).join('')}</div>
   <div class="note" style="margin-bottom:12px">${note} — واحد: ریال</div>
   <div class="note" id="ds_msg" style="margin-bottom:8px;color:${DSMSG.includes('⚠')?'var(--bad)':'inherit'}">${DSMSG||(DSDIRTY?'تغییرات ذخیره نشده':'')}</div>
-  ${ed?buildDiscEditUI(g,d):''}
+  ${ed?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:10px;background:#f3f6fb;border-radius:8px"><span>جابجایی مغازه‌های تیک‌خورده به:</span>${DS_SUB.filter(([k])=>k!==g).map(([k,l])=>`<button class="ds_move" data-to="${k}" style="padding:7px 14px;border:0;border-radius:8px;cursor:pointer;font:inherit;background:#1a6fc4;color:#fff">${l}</button>`).join('')}<span class="note">(بعد از جابجایی «ذخیره» را بزنید)</span></div>`:''}
   <div class="wrap" style="overflow-x:auto" id="ds_tbl">${dsTbl(d,g,mo,ed)}</div></div>${pick}`;
 }
 function dsOne(g,o){if(g==='t')return dsOut(dsStair(o.qn));if(g==='y')return dsOut(Math.max(0,o.qn-30)*3e5);if(g==='f')return dsOut(o.n*(dsM(o.n)>10?5:0)/100);const r=dsM(o.n)>50?10:dsM(o.n)>10?5:0;return dsOut(o.n*r/100)}
@@ -1795,7 +1710,6 @@ function bindDisc(){
   const app=$('app'),d=getDS();
   app.onchange=e=>{const el=e.target;
     if(el.classList.contains('ds_own')){d.owners=d.owners||{};const v=el.value.trim();if(v)d.owners[el.dataset.n]=v;else delete d.owners[el.dataset.n];DSDIRTY=true;dsSave();DSMSG='';$('ds_msg').textContent='تغییرات ذخیره نشده — «ذخیره» را بزنید';return}
-    if(el.classList.contains('ds_meta')){d.meta=d.meta||{p:{title:'',desc:''},t:{title:'',desc:''},y:{title:'',desc:''},f:{title:'',desc:''}};const k=el.dataset.k,f=el.dataset.f;d.meta[k]=d.meta[k]||{title:'',desc:''};d.meta[k][f]=el.value;DSDIRTY=true;dsSave();DSMSG='';$('ds_msg').textContent='تغییرات ذخیره نشده — «ذخیره» را بزنید';return}
     if(el.id==='ds_m'){S.dm=+el.value;draw();return}
     if(el.classList.contains('ds_mv')){if(el.checked)DSSEL.add(el.dataset.n);else DSSEL.delete(el.dataset.n);return}
     if(el.classList.contains('ds_ck')){const G=d.g[S.ds||'p'],n=el.dataset.n;if(el.checked)G.shops[n]=G.shops[n]||{};else delete G.shops[n];
@@ -1976,12 +1890,11 @@ function viewCList(){
    <button class="btn" id="cl_save">💾 ذخیره و اعمال</button>
    <button class="btn sec" id="cl_dl">⬇ دانلود اکسل</button>
    ${edit?'<button class="btn sec cl_ns" title="شیت جدید">＋ شیت جدید</button>':''}
-   ${edit?'<button class="btn sec" id="cl_ds_pick" title="حذف شیت">🗑 حذف شیت</button>':''}
   </div>
   <div id="cl_msg" class="note"></div>
   ${legend}
   <datalist id="cl_cities">${[...cities].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
-  <div id="cl_chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;direction:rtl">${names.map(n=>`<button class="btn ${n===S.clsel?'':'sec'} cl_chip" data-s="${esc(n)}" ${edit?'draggable="true"':''}>${esc(n)} <span style="opacity:.7;font-size:12px">${fa(cntOf(n))}</span></button>`).join('')}</div>
+  <div id="cl_chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;direction:rtl">${names.map(n=>`<button class="btn ${n===S.clsel?'':'sec'} cl_chip" data-s="${esc(n)}">${esc(n)} <span style="opacity:.7;font-size:12px">${fa(cntOf(n))}</span></button>`).join('')}</div>
   <div id="cl_row" style="direction:rtl">${secs}</div>
   <div id="cl_val">${clValHTML()}${clUnmHTML()}</div></div>`}
 const GH={repo:'imanemon1/rion-sales-dashboard',branch:'main',path:'kalite/calist.json',accPath:'kalite/accounting.json',ignPath:'kalite/ignored.json',aliasPath:'kalite/alias.json',fuPath:'kalite/followup.json',dsPath:'kalite/discount.json',ordPath:'kalite/orders.json'};
@@ -2020,33 +1933,6 @@ async function syncJDate(){try{const r=await fetch('https://worldtimeapi.org/api
 showJDate();syncJDate();setInterval(showJDate,60000);
 const BDK='rionBkDate';
 function getBD(){try{const o=JSON.parse(localStorage.getItem(BDK)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}}
-function saveBD(bd){localStorage.setItem(BDK,JSON.stringify(bd))}
-function removeNewShop(name){
-  const BD=getBD();
-  const n=name.replace(/\s+/g,' ').trim();
-  const jy=jparts(new Date())[0];
-  if(BD[n]&&BD[n].log&&Array.isArray(BD[n].log)){
-    BD[n].log=BD[n].log.filter(lg=>lg.t&&lg.t.includes('مغازه جدید')&&lg.d&&+lg.d.split('/')[0]===jy?false:true);
-    if(BD[n].log.length===0)delete BD[n];
-  }
-  saveBD(BD);
-  draw();
-}
-function addNewShop(name){
-  const BD=getBD();
-  const n=name.replace(/\s+/g,' ').trim();
-  const jy=jparts(new Date())[0];
-  const d=jtoday();
-  if(!BD[n])BD[n]={log:[]};
-  if(!BD[n].log)BD[n].log=[];
-  const hasLog=BD[n].log.some(lg=>lg.t&&lg.t.includes('مغازه جدید')&&lg.d&&+lg.d.split('/')[0]===jy);
-  if(!hasLog){
-    BD[n].log.push({d,t:'مغازه جدید ثبت شد'});
-    BD[n].last=d;
-  }
-  saveBD(BD);
-  draw();
-}
 function clSnap(cl){const m={},nz=s=>String(s??'').replace(/\s+/g,' ').trim();
   for(const [sn,rows] of Object.entries(cl)){const hi=hdrIdx(rows);if(hi<0)continue;const h=hdrOf(rows[hi]);
     if(h.filter(x=>x.startsWith('بوک')).length>1)continue;const nc=h.indexOf('نام مغازه'),cc=h.indexOf('شهر');
@@ -2128,42 +2014,10 @@ function bindCList(){
     if(t.classList.contains('cl_pk2')){clPickDone(t.dataset.n,t.dataset.s,t.dataset.v);return}
     if(t.classList.contains('cl_pkx')){const b=document.getElementById('cl_pick');if(b)b.remove();return}
   });
-  let draggedSheet=null;
-  app.addEventListener('dragstart',e=>{
-    if(!edit||!e.target.closest('.cl_chip'))return;
-    draggedSheet=e.target.closest('.cl_chip').dataset.s;
-    e.dataTransfer.effectAllowed='move';
-  });
-  app.addEventListener('dragover',e=>{
-    if(!draggedSheet)return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect='move';
-  });
-  app.addEventListener('drop',e=>{
-    if(!draggedSheet||!edit)return;
-    e.preventDefault();
-    const target=e.target.closest('.cl_chip');
-    if(!target||target.dataset.s===draggedSheet)return;
-    const targetSheet=target.dataset.s;
-    const sheetOrder=Object.keys(CLW);
-    const fromIdx=sheetOrder.indexOf(draggedSheet);
-    const toIdx=sheetOrder.indexOf(targetSheet);
-    if(fromIdx===-1||toIdx===-1)return;
-    const newOrder=[...sheetOrder];
-    newOrder.splice(fromIdx,1);
-    newOrder.splice(toIdx,0,draggedSheet);
-    const newCLW={};
-    newOrder.forEach(n=>{newCLW[n]=CLW[n]});
-    Object.keys(CLW).forEach(k=>delete CLW[k]);
-    Object.assign(CLW,newCLW);
-    draggedSheet=null;
-    keepDraw();
-    msg('ترتیب شیت‌ها به‌روز شد');
-  });
   app.onclick=e=>{
     if(e.target.closest('#cl_ny')){const ks=yearKeys(),n=Math.max(...ks)+1,c=getYC();if(n>9){alert('حداکثر تا رقم ۹ پشتیبانی می‌شود.');return}
       c[n]='#'+Math.floor(Math.random()*0xd0d0d0+0x202020).toString(16).padStart(6,'0');localStorage.setItem('rionYC',JSON.stringify(c));applyYC();draw();return}
-    const chp=e.target.closest('.cl_chip');if(chp&&!draggedSheet){S.clsel=chp.dataset.s;draw();return}
+    const chp=e.target.closest('.cl_chip');if(chp){S.clsel=chp.dataset.s;draw();return}
     const t=e.target.closest('button');if(!t)return;
     if(t.classList.contains('cl_go')){const q=document.querySelector(`.cl_in[data-s="${CSS.escape(t.dataset.s)}"][data-r="${t.dataset.r}"][data-c="${t.dataset.c}"]`);S.clsel=t.dataset.s;S.clm='edit';draw();const q2=document.querySelector(`.cl_in[data-s="${CSS.escape(t.dataset.s)}"][data-r="${t.dataset.r}"][data-c="${t.dataset.c}"]`);if(q2){q2.scrollIntoView({block:'center'});q2.focus();q2.select()}return}
     if(t.classList.contains('cl_udef')){const n=t.dataset.n;const sn=prompt('شیت (شهر یا راسته) برای «'+n+'»؟\n'+Object.keys(CLW).join('، '));if(!sn)return;
@@ -2195,7 +2049,6 @@ function bindCList(){
     if(t.id==='cl_back'){S.clm=null;draw();return}
     if(t.id==='cl_save'||t.id==='cl_save2'){clSave().then(st=>{S.tab='clist';draw();msg(st)});return}
     if(t.id==='cl_dl'){const wb=XLSX.utils.book_new();for(const [n,r] of Object.entries(CLW))XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),n.slice(0,31));XLSX.writeFile(wb,'لیست پخش کالیته.xlsx');return}
-    if(t.id==='cl_ds_pick'){const sn=S.clsel;if(!sn||!CLW[sn])return modal('هیچ شیتی انتخاب نشده‌است');if(confirm('شیت «'+sn+'» حذف شود؟')){delete CLW[sn];const remaining=Object.keys(CLW);S.clsel=remaining.length>0?remaining[0]:'';draw()}return}
   };
 }
 function viewPlan(){const m2=ACC?Math.round(ACC.total):0;const doc=PLAN.replace('const M2=/*M2*/0','const M2='+m2).replace('const MINE=/*MINE*/null','const MINE='+JSON.stringify(mineByCity())).replace('const MINEL=/*MINEL*/{}','const MINEL='+JSON.stringify(mineList()));return `<iframe srcdoc="${doc.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" style="width:100%;height:85vh;border:0;background:#fff"></iframe>`}
@@ -2214,7 +2067,7 @@ function facHTML(all,mx){
   const rows=T.map(t=>{const last=t.mo[mx],prev=mx>1?t.mo[mx-1]:0;const ch=prev?Math.round((last-prev)/prev*100):null;
     return `<tr><td><b style="color:${t.c}">${t.n}</b></td><td class="n">${fm(t.q)}</td><td class="n">${pc(t.q)}٪</td><td class="n">${fa(t.nc)}</td><td class="n">${fm(t.nc?t.q/t.nc:0)}</td><td class="n">${fa(t.cu)}</td><td class="n">${fm(t.q/mx)}</td><td class="n">${ch===null?'—':fa(ch)+'٪'}</td></tr>`}).join('');
   const sub={};T[2].l.forEach(o=>{const g=o.g||'بدون گروه';sub[g]=(sub[g]||0)+o.q});
-  const subH=Object.entries(sub).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<tr><td>${esc(g)}</td><td class="n">${fm(v)}</td><td class="n">${fa(Math.round(v/(T[2].q||1)*1000)/10)}٪ از خارج شده</td><td class="n">${pc(v)}٪ از کل</td></tr>`).join('');
+  const subH=Object.entries(sub).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<tr><td>${esc(g)}</td><td class="n">${fm(v)}</td><td class="n">${fa(Math.round(v/(T[2].q||1)*1000)/10)}٪ از خارج‌شده</td><td class="n">${pc(v)}٪ از کل</td></tr>`).join('');
   const best=[...T].filter(t=>t.nc).sort((a,b)=>b.q/b.nc-a.q/a.nc)[0];
   return `<div class="box"><h2>سهم هر کارخانه از کل فروش</h2><p class="note">کل فروش حسابداری: ${fm(tot)} متر. RION نام شرکت است؛ پایا و دلوان دو کارخانه‌اند که کدهایشان در بوک فعال است (گروه فروش دارای RION). «خارج از بوک» = کدهایی که RION ندارند: از بوک خارج شده یا در آلبوم نیامده‌اند.</p>${bar}${leg}</div>
   <div class="box"><h2>فروش ماهانه به تفکیک کارخانه</h2><div style="display:flex;gap:6px;align-items:flex-end;direction:rtl;margin-top:8px;overflow-x:auto;padding-bottom:4px">${cols}</div></div>
@@ -2234,29 +2087,26 @@ function saveAY(rows){
   try{localStorage.setItem(AYK,JSON.stringify(o))}catch(e){}
 }
 function yrObj(y,rows,maxM){
-  const o={y,n:rows.length,mo:Array(12).fill(0),amt:Array(12).fill(0),ret:Array(12).fill(0),cu:{},co:{},gr:{},upto:maxM,partial:maxM<12};
+  const o={y,n:rows.length,mo:Array(12).fill(0),ret:Array(12).fill(0),cu:{},co:{},gr:{},upto:maxM,partial:maxM<12};
   rows.forEach(([c0,d,k,g,q,a,m])=>{const c=nz(c0);
-    o.mo[m-1]+=q;o.amt[m-1]+=a;if(q<0)o.ret[m-1]+=q;
+    o.mo[m-1]+=q;if(q<0)o.ret[m-1]+=q;
     const u=o.cu[c]||(o.cu[c]=[0,0,new Set()]);u[0]+=q;if(q<0)u[1]+=q;u[2].add(m);
     o.co[k]=(o.co[k]||0)+q;o.gr[g]=(o.gr[g]||0)+q});
   Object.keys(o.cu).forEach(c=>o.cu[c]=[o.cu[c][0],o.cu[c][1],o.cu[c][2].size]);
   return o;
 }
 function yearsList(){
-  const L=Object.keys(YEARS_RAW||{}).map(y=>({y:+y,n:YEARS_RAW[y].n,mo:YEARS_RAW[y].mo,amt:YEARS_RAW[y].amt||Array(12).fill(0),ret:YEARS_RAW[y].ret,cu:YEARS_RAW[y].cu,co:YEARS_RAW[y].co,gr:YEARS_RAW[y].gr,upto:12,partial:false}));
+  const L=Object.keys(YEARS_RAW||{}).map(y=>({y:+y,n:YEARS_RAW[y].n,mo:YEARS_RAW[y].mo,ret:YEARS_RAW[y].ret,cu:YEARS_RAW[y].cu,co:YEARS_RAW[y].co,gr:YEARS_RAW[y].gr,upto:12,partial:false}));
   const put=o=>{const i=L.findIndex(x=>x.y===o.y);if(i>=0)L.splice(i,1);L.push(o)};
   const ay=getAY();
   Object.keys(ay).forEach(y=>{if(ay[y]&&ay[y].rows&&ay[y].rows.length)put(yrObj(+y,ay[y].rows,ay[y].maxM||12))});
   if(ACC&&ACC.rows&&ACC.rows.length){
-    const g={};ACC.rows.forEach(r=>{const y=+String(r[1]).slice(0,4);if(!y)return;(g[y]=g[y]||[]).push(r)});
-    Object.keys(g).forEach(y=>{const mx=Math.max(...g[y].map(r=>+r[6]||0));put(yrObj(+y,g[y],mx>0?mx:12))});
+    const y=+String(ACC.rows[0][1]).slice(0,4)||1405;
+    put(yrObj(y,ACC.rows,ACC.maxM));
   }
   return L.sort((a,b)=>a.y-b.y);
 }
 const ysum=(a,n)=>a.slice(0,n).reduce((x,v)=>x+v,0);
-/* «تا همین امروز»: آخرین ماهی که در فایل آپلودشده داده دارد (خودش هم حساب می‌شود) */
-const uptoOf=o=>o.partial?Math.max(1,Math.min(12,o.upto||1)):12;
-const lastM=o=>MONTHS[uptoOf(o)-1];
 const ypct=(a,b)=>b?((a-b)/Math.abs(b)*100):null;
 const ychg=v=>v==null?'—':`<b style="color:${v>=0?'#16a34a':'#dc2626'}" dir="ltr">${v>=0?'+':''}${fa(Math.round(v*10)/10)}٪</b>`;
 const ylab=o=>fa(o.y).replace(/٬/g,'')+(o.partial?' (ناتمام)':'');
@@ -2265,7 +2115,7 @@ function yBars(L,vals,unit){
   const W=720,H=270,pl=10,pb=44,pt=26,n=L.length,bw=(W-pl*2)/n,mx=Math.max(1,...vals)*1.1;
   return `<svg class="lc" viewBox="0 0 ${W} ${H}" role="img">${L.map((o,i)=>{
     const h=(vals[i]/mx)*(H-pb-pt),x=pl+i*bw+bw*.18,w=bw*.64,y=H-pb-h;
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${YCOL[i%8]}" ${o.partial?'fill-opacity=".35" stroke-dasharray="5 3" stroke="'+YCOL[i%8]+'" stroke-width="2"':''}><title>${yname(o)}: ${fm(vals[i])} متر</title></rect><text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="bold">${fa(Math.round(vals[i]))}</text><text x="${x+w/2}" y="${H-24}" text-anchor="middle" font-size="12">${yname(o).split(' ')[0]}</text>${o.partial?`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="#b45309">ناتمام تا ${MONTHS[o.upto-1]}</text>`:''}`}).join('')}</svg>`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${YCOL[i%8]}" ${o.partial?'fill-opacity=".35" stroke-dasharray="5 3" stroke="'+YCOL[i%8]+'" stroke-width="2"':''}/><text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="bold">${fa(Math.round(vals[i]))}</text><text x="${x+w/2}" y="${H-24}" text-anchor="middle" font-size="12">${yname(o).split(' ')[0]}</text>${o.partial?`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="#b45309">ناتمام تا ${MONTHS[o.upto-1]}</text>`:''}`}).join('')}</svg>`;
 }
 function yLines(L){
   const W=720,H=320,pl=48,pr=16,pt=16,pb=36;
@@ -2274,25 +2124,7 @@ function yLines(L){
   let g='';for(let i=0;i<=4;i++){const v=top*i/4,y=ys(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#e6e9f2"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11">${fa(Math.round(v))}</text>`}
   const lab=MONTHS.map((m,i)=>`<text x="${xs(i)}" y="${H-12}" text-anchor="middle" font-size="11">${m.slice(0,4)}</text>`).join('');
   const body=L.map((o,i)=>{const pts=o.mo.slice(0,o.upto).map((v,k)=>[xs(k),ys(v)]);
-    return `<polyline fill="none" stroke="${YCOL[i%8]}" stroke-width="${o.partial?3.2:2}" ${o.partial?'':'stroke-opacity=".8"'} points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`+pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${YCOL[i%8]}"><title>${yname(o)} - ${MONTHS[k]}: ${fm(o.mo[k])} متر</title></circle>`).join('')}).join('');
-  const leg=`<div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0;font-size:12px">${L.map((o,i)=>`<span><i style="display:inline-block;width:14px;height:4px;background:${YCOL[i%8]};vertical-align:middle;margin-left:4px"></i>${yname(o)}</span>`).join('')}</div>`;
-  return leg+`<svg class="lc" viewBox="0 0 ${W} ${H}" role="img">${g}${lab}${body}</svg>`;
-}
-function yBarsAmount(L,vals){
-  const W=720,H=270,pl=10,pb=44,pt=26,n=L.length,bw=(W-pl*2)/n,mx=Math.max(1,...vals)*1.1;
-  const fmr=v=>fa(Math.round(v/1000000))+'م';
-  return `<svg class="lc" viewBox="0 0 ${W} ${H}" role="img">${L.map((o,i)=>{const h=(vals[i]/mx)*(H-pb-pt),x=pl+i*bw+bw*.18,w=bw*.64,y=H-pb-h;
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${YCOL[i%8]}" ${o.partial?'fill-opacity=".35" stroke-dasharray="5 3" stroke="'+YCOL[i%8]+'" stroke-width="2"':''}><title>${yname(o)}: ${fa(Math.round(vals[i]/1000000))} میلیون ریال</title></rect><text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="bold">${fmr(vals[i])}</text><text x="${x+w/2}" y="${H-24}" text-anchor="middle" font-size="12">${yname(o).split(' ')[0]}</text>${o.partial?`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="#b45309">ناتمام تا ${MONTHS[o.upto-1]}</text>`:''}`}).join('')}</svg>`;
-}
-function yLinesAmount(L){
-  const W=720,H=320,pl=48,pr=16,pt=16,pb=36;
-  const top=Math.max(1,...L.flatMap(o=>o.amt.slice(0,o.upto)))*1.1;
-  const xs=k=>pl+k*(W-pl-pr)/11,ys=v=>H-pb-(v/top)*(H-pt-pb);
-  const fmr=v=>fa(Math.round(v/1000000));
-  let g='';for(let i=0;i<=4;i++){const v=top*i/4,y=ys(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#e6e9f2"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11">${fmr(v)}م</text>`}
-  const lab=MONTHS.map((m,i)=>`<text x="${xs(i)}" y="${H-12}" text-anchor="middle" font-size="11">${m.slice(0,4)}</text>`).join('');
-  const body=L.map((o,i)=>{const pts=o.amt.slice(0,o.upto).map((v,k)=>[xs(k),ys(v)]);
-    return `<polyline fill="none" stroke="${YCOL[i%8]}" stroke-width="${o.partial?3.2:2}" ${o.partial?'':'stroke-opacity=".8"'} points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`+pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${YCOL[i%8]}"><title>${yname(o)} - ${MONTHS[k]}: ${fa(Math.round(o.amt[k]/1000000))} میلیون ریال</title></circle>`).join('')}).join('');
+    return `<polyline fill="none" stroke="${YCOL[i%8]}" stroke-width="${o.partial?3.2:2}" ${o.partial?'':'stroke-opacity=".8"'} points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`+pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${YCOL[i%8]}"><title>${yname(o)} - ${MONTHS[k]}: ${fa(Math.round(o.mo[k]))}</title></circle>`).join('')}).join('');
   const leg=`<div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0;font-size:12px">${L.map((o,i)=>`<span><i style="display:inline-block;width:14px;height:4px;background:${YCOL[i%8]};vertical-align:middle;margin-left:4px"></i>${yname(o)}</span>`).join('')}</div>`;
   return leg+`<svg class="lc" viewBox="0 0 ${W} ${H}" role="img">${g}${lab}${body}</svg>`;
 }
@@ -2303,7 +2135,7 @@ function yTop(map,n,tot){
 }
 function yFc(L){
   const cur=L[L.length-1],full=L.slice(0,-1).filter(o=>!o.partial).slice(-3);
-  const base=uptoOf(cur); // همان «تا همین امروز» تب «روند سالانه»
+  const base=cur.partial?Math.max(cur.upto-1,0):cur.upto;
   const fcm=Array(12).fill(null);let ratio=1,lo=1,hi=1,ok=false;
   if(full.length&&base>0){
     const rs=full.map(o=>{const s=ysum(o.mo,base);return s>0?ysum(cur.mo,base)/s:null}).filter(x=>x!=null);
@@ -2320,8 +2152,8 @@ function yFc(L){
   let g='';for(let i=0;i<=4;i++){const v=top*i/4,y=ys(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#e6e9f2"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11">${fa(Math.round(v))}</text>`}
   let bars='',lab='';
   pts.forEach((p,i)=>{const x=pl+i*bw,h=H-pb-ys(p.v);
-    bars+=`<rect x="${x+1}" y="${ys(p.v)}" width="${Math.max(1,bw-2)}" height="${Math.max(0,h)}" rx="1.5" fill="${p.f?'#f59e0b':YCOL[L.findIndex(o=>o.y===p.y)%8]}" ${p.f?'fill-opacity=".55" stroke="#f59e0b" stroke-dasharray="3 2"':''}><title>${String(p.y).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])} ${MONTHS[p.k]}: ${fm(p.v)} متر${p.f?' (پیش‌بینی)':''}</title></rect>`;
-    if(p.k===0){lab+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${H-pb}" stroke="#cbd5e1" stroke-dasharray="2 3"/>${''}<text x="${x+bw*6}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="700">${String(p.y).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])}</text>`}});
+    bars+=`<rect x="${x+1}" y="${ys(p.v)}" width="${Math.max(1,bw-2)}" height="${Math.max(0,h)}" rx="1.5" fill="${p.f?'#f59e0b':YCOL[L.findIndex(o=>o.y===p.y)%8]}" ${p.f?'fill-opacity=".55" stroke="#f59e0b" stroke-dasharray="3 2"':''}><title>${p.y} ${MONTHS[p.k]}: ${fa(Math.round(p.v))}${p.f?' (پیش‌بینی)':''}</title></rect>`;
+    if(p.k===0){lab+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${H-pb}" stroke="#cbd5e1" stroke-dasharray="2 3"/><text x="${x+bw*6}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="700">${fa(p.y)}</text>`}});
   // chart 2: cumulative
   const cum=a=>{let s=0;return a.map(v=>s+=v)};
   const W2=720,H2=300,pl2=52,pr2=14,xs2=k=>pl2+k*(W2-pl2-pr2)/11;
@@ -2336,13 +2168,10 @@ function yFc(L){
   l2+=`<polyline fill="none" stroke="#1d4ed8" stroke-width="3.4" points="${pl_(curAct,base)}"/>`;
   const x2=MONTHS.map((m,i)=>`<text x="${xs2(i)}" y="${H2-12}" text-anchor="middle" font-size="11">${m.slice(0,4)}</text>`).join('');
   const leg=`<div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0;font-size:12px">${series.map(s=>`<span><i style="display:inline-block;width:14px;height:4px;background:${s.c};vertical-align:middle;margin-left:4px"></i>${s.n}</span>`).join('')}<span><i style="display:inline-block;width:14px;height:4px;background:#1d4ed8;vertical-align:middle;margin-left:4px"></i>${yname(cur).split(' ')[0]} واقعی</span><span><i style="display:inline-block;width:14px;height:4px;background:#f59e0b;vertical-align:middle;margin-left:4px"></i>پیش‌بینی</span></div>`;
-  const lastY=L[L.length-2]||null;
-  const prevTot=lastY?ysum(lastY.mo,12):0;
-  const prevPer=lastY?ysum(lastY.mo,base):0;
-  const cards=ok?`<div class="cards"><div class="card"><div class="l">پیش‌بینی کل ${yname(cur).split(' ')[0]}</div><div class="v">${fm(est)}</div><div class="s">متر — ${MONTHS[Math.max(base-1,0)]} قطعی، بقیه برآورد</div></div>
+  const prevTot=full.length?ysum(full[full.length-1].mo,12):0;
+  const cards=ok?`<div class="cards"><div class="card"><div class="l">پیش‌بینی کل ${yname(cur).split(' ')[0]}</div><div class="v">${fm(est)}</div><div class="s">متر</div></div>
    <div class="card"><div class="l">بازه محتمل</div><div class="v" style="font-size:16px">${fm(estLo)} تا ${fm(estHi)}</div><div class="s">متر</div></div>
-   <div class="card"><div class="l">همین بازه سال قبل — ${MONTHS[0]} تا آخر ${MONTHS[Math.max(base-1,0)]}</div><div class="v">${fm(prevPer)}</div><div class="s">${prevPer?ychg(ypct(done,prevPer)):'—'}</div></div>
-   ${prevTot?`<div class="card"><div class="l">نسبت پیش‌بینی به کل سال قبل</div><div class="v">${ychg(ypct(est,prevTot))}</div><div class="s">${fm(prevTot)} متر</div></div>`:''</div>`:'<p class="note">برای پیش‌بینی داده‌ی کافی نیست.</p>';
+   <div class="card"><div class="l">نسبت به سال قبل</div><div class="v">${prevTot?ychg(ypct(est,prevTot)):'—'}</div><div class="s">${fm(prevTot)} متر</div></div></div>`:'<p class="note">برای پیش‌بینی داده‌ی کافی نیست.</p>';
   return `${cards}
   <div class="box"><h2>روند ماهانه از ${fa(L[0].y)} تا امروز + پیش‌بینی</h2><p class="note">ستون‌های نارنجی پیش‌بینی ماه‌های باقی‌مانده است. برای دیدن همه‌ی ماه‌ها نمودار را به چپ و راست بکشید.</p><div style="overflow-x:auto;direction:ltr"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="font-family:inherit">${g}${bars}${lab}</svg></div></div>
   <div class="box"><h2>جمع تجمعی سال جاری در مقایسه با سال‌های قبل</h2>${leg}<svg viewBox="0 0 ${W2} ${H2}" style="width:100%;font-family:inherit">${g2}${l2}${x2}</svg>
@@ -2350,41 +2179,30 @@ function yFc(L){
 }
 function viewYears(){
   const L=yearsList();if(!L.length)return `<div class="box"><h2>مقایسه سال‌ها</h2><p class="note">داده‌ی سال‌های قبل پیدا نشد.</p></div>`;
-  const sub=S.ysub||'trend',cur=L[L.length-1],up=uptoOf(cur);
+  const sub=S.ysub||'trend',cur=L[L.length-1],up=cur.partial?cur.upto:12;
   if(!S.ysel||!L.some(o=>o.y===S.ysel))S.ysel=cur.y;
   const sel=L.find(o=>o.y===S.ysel);
   const tot=o=>ysum(o.mo,12),per=o=>ysum(o.mo,up),rt=o=>ysum(o.ret,12),gross=o=>tot(o)-rt(o);
   const nc=o=>Object.values(o.cu).filter(u=>u[0]>0).length,nk=o=>Object.values(o.co).filter(v=>v>0).length;
   const tabs=[['trend','روند سالانه'],['month','ماه به ماه'],['cust','مشتری‌ها'],['code','کدها'],['ret','برگشتی'],['tier','سطح مشتری'],['fc','روند و پیش‌بینی']];
   const seg=`<div class="seg">${tabs.map(([k,t])=>`<button class="${sub===k?'on':''}" data-ysub="${k}">${t}</button>`).join('')}</div>`;
-  const note=cur.partial?`<p class="note">فایل آپلودشده تا آخر ${MONTHS[up-1]} داده دارد. هر جا «همین بازه» می‌بینی یعنی ${MONTHS[0]} تا آخر ${MONTHS[up-1]} — همان بازه در همه‌ی سال‌ها، و ${MONTHS[up-1]} امسال هم حساب می‌شود تا عدد با آخرین آپدیت تو یکی باشد.</p>`:'';
+  const note=cur.partial?`<p class="note">سال ${yname(cur).split(' ')[0]} ناتمام است و فقط تا ${MONTHS[up-1]} دارد. ستون «تا ${MONTHS[up-1]}» همه‌ی سال‌ها را تا همین ماه می‌شمارد تا مقایسه عادلانه باشد.</p>`:'';
   let body='';
   if(sub==='trend'){
     const prev=L.length>1?L[L.length-2]:null,best=L.filter(o=>!o.partial).sort((a,b)=>tot(b)-tot(a))[0];
-    body=`<div class="cards"><div class="card"><div class="l">${yname(cur)} تا آخر ${MONTHS[up-1]}</div><div class="v">${fm(per(cur))}</div><div class="s">متر</div></div>
-    ${L.length>1?`<div class="card b" style="grid-column:1/-1"><div class="l">${yname(cur)} تا آخر ${MONTHS[up-1]} نسبت به سال‌های قبل</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px">${L.slice(0,-1).map(o=>{const v=ypct(per(cur),per(o));return `<div class="clk" data-ycmp="${o.y}" style="aspect-ratio:1;border:1px solid #e2e8f0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;background:#fff;cursor:pointer;transition:all .2s" onmouseover="this.style.boxShadow=\'0 4px 12px rgba(0,0,0,0.15)\'" onmouseout="this.style.boxShadow=\'\'"><div style="font-size:12px;color:#64748b">همین بازه در ${yname(o).split(' ')[0]}</div><div style="font-weight:bold;font-size:15px;margin:4px 0">${fm(per(o))}</div><div style="font-size:12px">${v==null?'—':ychg(v)}</div></div>`}).join('')}</div></div>`:''
-    ${best?`<div class="card w"><div class="l">بهترین سال کامل</div><div class="v">${yname(best)}</div><div class="s">${fm(tot(best))} متر</div></div>`:''</div>
+    body=`<div class="cards"><div class="card"><div class="l">${yname(cur)} تا ${MONTHS[up-1]}</div><div class="v">${fm(per(cur))}</div><div class="s">متر</div></div>
+    ${L.length>1?`<div class="card b" style="grid-column:1/-1"><div class="l">${yname(cur)} تا ${MONTHS[up-1]} نسبت به سال‌های قبل</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px">${L.slice(0,-1).map(o=>{const v=ypct(per(cur),per(o));return `<div style="aspect-ratio:1;border:1px solid #e2e8f0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;background:#fff"><div style="font-size:12px;color:#64748b">همین بازه در ${yname(o).split(' ')[0]}</div><div style="font-weight:bold;font-size:15px;margin:4px 0">${fm(per(o))}</div><div style="font-size:12px">${v==null?'—':ychg(v)}</div></div>`}).join('')}</div></div>`:''}
+    ${best?`<div class="card w"><div class="l">بهترین سال کامل</div><div class="v">${yname(best)}</div><div class="s">${fm(tot(best))} متر</div></div>`:''}</div>
     <div class="box"><h2>متراژ فروش هر سال</h2>${yBars(L,L.map(tot))}${note}</div>
-    <div class="box"><h2>مبلغ فروش هر سال (میلیون ریال)</h2>${yBarsAmount(L,L.map(o=>ysum(o.amt,12)))}${note}</div>
-    <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">متراژ سال<br><small>(متر)</small></th><th class="n">متراژ تا ${MONTHS[up-1]}<br><small>(متر)</small></th><th class="n">تغییر متراژ<br><small>(متر)</small></th><th class="n">فروش سال<br><small>(میلیون ریال)</small></th><th class="n">فروش تا ${MONTHS[up-1]}<br><small>(میلیون ریال)</small></th><th class="n">تغییر فروش<br><small>(میلیون ریال)</small></th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
-    ${L.map((o,i)=>{
-      const curAnnualAmt=Math.round(ysum(o.amt,12)/1000000);
-      const curPeriodAmt=Math.round(ysum(o.amt,o.upto)/1000000);
-      const prevPeriodAmt=i?Math.round(ysum(L[i-1].amt,L[i-1].upto)/1000000):null;
-      const amtPeriodChg=i&&prevPeriodAmt?ypct(curPeriodAmt,prevPeriodAmt):null;
-      return `<tr><td><b>${yname(o)}</b></td><td class="n">${fm(tot(o))}</td><td class="n">${fm(per(o))}</td><td class="n">${i?ychg(ypct(per(o),per(L[i-1]))):'—'}</td><td class="n">${fa(curAnnualAmt)}</td><td class="n">${fa(curPeriodAmt)}</td><td class="n">${i?ychg(amtPeriodChg):'—'}</td><td class="n">${fa(nc(o))}</td><td class="n">${fa(nk(o))}</td><td class="n">${fa(o.n)}</td><td class="n">${fm(nc(o)?tot(o)/nc(o):0)}</td><td class="n">${fm(rt(o))}</td></tr>`;
-    }).join('')}</table></div></div>`;
+    <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">کل سال (متر)</th><th class="n">تا ${MONTHS[up-1]}</th><th class="n">تغییر در همین بازه</th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
+    ${L.map((o,i)=>`<tr><td><b>${yname(o)}</b></td><td class="n">${fm(tot(o))}</td><td class="n">${fm(per(o))}</td><td class="n">${i?ychg(ypct(per(o),per(L[i-1]))):'—'}</td><td class="n">${fa(nc(o))}</td><td class="n">${fa(nk(o))}</td><td class="n">${fa(o.n)}</td><td class="n">${fm(nc(o)?tot(o)/nc(o):0)}</td><td class="n">${fm(rt(o))}</td></tr>`).join('')}</table></div></div>`;
   }else if(sub==='fc'){
     body=yFc(L);
   }else if(sub==='month'){
     body=`<div class="box"><h2>متراژ ماهانه — همه‌ی سال‌ها</h2>${yLines(L)}${note}</div>
     <div class="box"><h2>جدول ماهانه (متر)</h2><div class="wrap"><table><tr><th>ماه</th>${L.map(o=>`<th class="n">${yname(o).split(' ')[0]}</th>`).join('')}</tr>
     ${MONTHS.map((m,k)=>`<tr><td>${m}</td>${L.map(o=>`<td class="n">${k<o.upto?fm(o.mo[k]):'<span style="color:#aaa">—</span>'}</td>`).join('')}</tr>`).join('')}
-    <tr><td><b>جمع</b></td>${L.map(o=>`<td class="n"><b>${fm(ysum(o.mo,o.upto))}</b></td>`).join('')}</tr></table></div></div>
-    <div class="box"><h2>مبلغ فروش ماهانه — همه‌ی سال‌ها (میلیون ریال)</h2>${yLinesAmount(L)}${note}</div>
-    <div class="box"><h2>جدول ماهانه (میلیون ریال)</h2><div class="wrap"><table><tr><th>ماه</th>${L.map(o=>`<th class="n">${yname(o).split(' ')[0]}</th>`).join('')}</tr>
-    ${MONTHS.map((m,k)=>`<tr><td>${m}</td>${L.map(o=>`<td class="n">${k<o.upto?fa(Math.round(o.amt[k]/1000000)):'<span style="color:#aaa">—</span>'}</td>`).join('')}</tr>`).join('')}
-    <tr><td><b>جمع</b></td>${L.map(o=>`<td class="n"><b>${fa(Math.round(ysum(o.amt,o.upto)/1000000))}</b></td>`).join('')}</tr></table></div></div>`;
+    <tr><td><b>جمع</b></td>${L.map(o=>`<td class="n"><b>${fm(ysum(o.mo,o.upto))}</b></td>`).join('')}</tr></table></div></div>`;
   }else if(sub==='cust'){
     const names=o=>new Set(Object.keys(o.cu).filter(c=>o.cu[c][0]>0)),pv=L.map(o=>names(o));
     body=`<div class="box"><h2>تعداد مشتری و جابه‌جایی</h2><p class="note">مشتری «جدید» یعنی در سال قبل خرید نداشته؛ «از دست رفته» یعنی در سال قبل بوده و امسال نیست. نام‌ها همان نام در فایل حسابداری است.${cur.partial?' برای سال ناتمام، «از دست رفته» ممکن است بعداً کمتر شود.':''}</p>
@@ -2412,54 +2230,20 @@ function viewYears(){
   }
   return seg+body;
 }
-function getSheetMoves(){
-  const s=localStorage.getItem('rionSheetMoves');
-  return s?JSON.parse(s):{}
-}
-function saveSheetMoves(moves){
-  localStorage.setItem('rionSheetMoves',JSON.stringify(moves));
-}
-function viewTransfer(){
-  const waitSheet='منتظر تخصیص';
-  const waitData=D.shops.filter(s=>s.sheet===waitSheet);
-  const allSheetArr=Object.keys(CAL).filter(s=>s!==waitSheet && s!=='نماینده').sort();
-  const moves=getSheetMoves();
-  const applied=Object.keys(moves).length;
-  if(!waitData.length)return `<div class="box"><h2>انتقال مغازه‌ها</h2><p style="color:#22c55e;font-weight:600">✓ تمام مغازه‌ها تخصیص یافته‌اند!</p><p class="note">تمام ${D.shops.length} مغازه در شیت‌های صحیح قرار دارند.</p></div>`;
-  let h=`<div class="box"><h2>انتقال مغازه‌ها</h2><p class="note">${fa(waitData.length)} مغازه منتظر تخصیص به شیت‌های صحیح است.<br>برای هر مغازه شیت جدید را انتخاب کرده و ذخیره کنید.</p>`;
-  if(applied)h+=`<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:4px;padding:10px;margin-bottom:10px"><p style="margin:0;color:#15803d">✓ ${fa(applied)} تغییر ثبت شده‌اند. پس از ذخیره‌ی اکسل، آن‌ها به‌طور خودکار اعمال می‌شوند.</p></div>`;
-  h+=`<div class="wrap"><table><tr><th>نام مغازه</th><th style="width:200px">شیت جدید</th><th style="text-align:center">وضعیت</th></tr>`;
-  waitData.forEach((shop,i)=>{
-    const moved=moves[shop.name];const sel=moved||'';
-    h+=`<tr><td>${esc(shop.name)}</td><td><select data-move-shop="${i}" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:3px"><option value="">-- انتخاب کنید --</option>${allSheetArr.map(sh=>`<option value="${esc(sh)}" ${sel===sh?'selected':''}>${esc(sh)}</option>`).join('')}</select></td><td style="text-align:center">${moved?'✓':''}</td></tr>`;
-  });
-  h+=`</table></div><div style="margin-top:10px"><button class="btn" onclick="applySheetMoves()">💾 ذخیره‌ی تغییرات</button> <button class="btn sec" onclick="clearSheetMoves()">↺ لغو تمام</button></div></div>`;
-  return h;
-}
-function applySheetMoves(){
-  const waitSheet='منتظر تخصیص';const waitData=D.shops.filter(s=>s.sheet===waitSheet);const moves={};
-  waitData.forEach((shop,i)=>{const sel=document.querySelector(`select[data-move-shop="${i}"]`);if(sel&&sel.value)moves[shop.name]=sel.value;});
-  if(!Object.keys(moves).length)return modal('انتخابی انجام نشد. برای حداقل یک مغازه شیت جدید را انتخاب کنید.');
-  saveSheetMoves(moves);const cnt=Object.keys(moves).length;const msg=`${fa(cnt)} مغازه برای انتقال ثبت شد:\n\n${Object.entries(moves).slice(0,5).map(([n,s])=>`${esc(n)} → ${esc(s)}`).join('\n')}${cnt>5?`\n... و ${fa(cnt-5)} مغازه دیگر`:''}`;
-  modal(`✓ تغییرات ذخیره شد\n\n${msg}\n\nاکنون فایل اکسل را باز کرده و تغییرات را اعمال کنید (یا انتظر تا بعدی‌ها خودکار اعمال شود).`);setTimeout(()=>draw(),500);
-}
-function clearSheetMoves(){
-  localStorage.removeItem('rionSheetMoves');modal('تمام تغییرات لغو شدند.');setTimeout(()=>draw(),500);
-}
 function viewCodes(){
   if(!ACC)return `<div class="box"><h2>کدها</h2><p class="note">برای دیدن آمار کدها، از ⚙ تنظیمات «اکسل حسابداری» را بارگذاری کنید.</p></div>`;
   const all=Object.values(ACC.code),mx=ACC.maxM,sub=S.ksub||'all';
   const act=all.filter(o=>o.act&&o.q>0).sort((a,b)=>b.q-a.q),out=all.filter(o=>!o.act&&o.q>0).sort((a,b)=>b.q-a.q);
   const ta=act.reduce((x,o)=>x+o.q,0),to=out.reduce((x,o)=>x+o.q,0);
-  const seg=`<div class="seg">${[['all',`همه کدها (${fa(all.filter(o=>o.q!==0).length)})`],['new',`کدهای بوک جدید (${fa(act.length)})`],['out',`کدهای خارج شده (${fa(out.length)})`],['fac','تفکیک کارخانه (پایا / دلوان / خارج از بوک)'],['low','کم‌فروش‌ها / نامزد خروج']].map(([k,t])=>`<button class="${sub===k?'on':''}" data-ksub="${k}">${t}</button>`).join('')}</div>`;
-  const cards=`<div class="cards"><div class="card g"><div class="l">فروش بوک جدید</div><div class="v">${fm(ta)}</div><div class="s">متر · ${fa(ta+to?ta/(ta+to)*100:0)}٪ کل</div></div><div class="card w"><div class="l">فروش کدهای خارج شده</div><div class="v">${fm(to)}</div><div class="s">متر · ته‌مانده فروش</div></div><div class="card"><div class="l">جمع حسابداری</div><div class="v">${fm(ta+to)}</div><div class="s">متر · تا ${MONTHS[mx-1]}</div></div></div>`;
+  const seg=`<div class="seg">${[['all',`همه کدها (${fa(all.filter(o=>o.q!==0).length)})`],['new',`کدهای بوک جدید (${fa(act.length)})`],['out',`کدهای خارج‌شده (${fa(out.length)})`],['fac','تفکیک کارخانه (پایا / دلوان / خارج از بوک)'],['low','کم‌فروش‌ها / نامزد خروج']].map(([k,t])=>`<button class="${sub===k?'on':''}" data-ksub="${k}">${t}</button>`).join('')}</div>`;
+  const cards=`<div class="cards"><div class="card g"><div class="l">فروش بوک جدید</div><div class="v">${fm(ta)}</div><div class="s">متر · ${fa(ta+to?ta/(ta+to)*100:0)}٪ کل</div></div><div class="card w"><div class="l">فروش کدهای خارج‌شده</div><div class="v">${fm(to)}</div><div class="s">متر · ته‌مانده فروش</div></div><div class="card"><div class="l">جمع حسابداری</div><div class="v">${fm(ta+to)}</div><div class="s">متر · تا ${MONTHS[mx-1]}</div></div></div>`;
   let body='';
   if(sub==='all'){
     const q=(S.kq||'').trim().toLowerCase();
     body=`<div class="box"><h2>همه کدها</h2><p class="note">هر کد = طرح و رنگ. مثلاً <b>P-1407/D-1219F</b> یعنی طرح ۱۴۰۷ رنگ ۱۲۱۹، و <b>2708-2254/201</b> یعنی طرح ۲۷۰۸ رنگ ۲۰۱. بخشی از کد، طرح یا رنگ را جست‌وجو کن. روی هر کد بزن تا مغازه‌ها، متراژ و تاریخ سفارش‌ها را ببینی.</p><input id="kq" placeholder="جستجو: 1407 یا 1219 یا 2708..." value="${esc(S.kq||'')}" dir="ltr" style="width:100%;margin:6px 0"><div id="kt"></div></div>`;
   }else if(sub==='new')body=`<div class="box"><h2>کدهای بوک جدید — چطور می‌فروشند</h2><p class="note">گروه فروش RION. روی هر کد بزن تا لیست مشتری‌هایش باز شود.</p>${codeTable(act,ta,mx)}</div>`;
   else if(sub==='fac')body=facHTML(all,mx);
-  else if(sub==='out')body=`<div class="box"><h2>کدهای خارج شده</h2><p class="note">کدهایی که گروه فروششان RION نیست (خارج، امید جیناک، هنگل و ...). فروش آن‌ها از موجودی باقی‌مانده است.</p>${codeTable(out,to,mx)}</div>`;
+  else if(sub==='out')body=`<div class="box"><h2>کدهای خارج‌شده</h2><p class="note">کدهایی که گروه فروششان RION نیست (خارج، امید جیناک، هنگل و ...). فروش آن‌ها از موجودی باقی‌مانده است.</p>${codeTable(out,to,mx)}</div>`;
   else{
     const med=[...act].map(o=>o.q).sort((a,b)=>a-b)[Math.floor(act.length/2)]||0;
     const low=[...act].filter(o=>o.q<med*0.5||o.nc<=5).sort((a,b)=>a.q-b.q);
@@ -2469,54 +2253,6 @@ function viewCodes(){
   return cards+seg+body;
 }
 function modal(h){$('guide').innerHTML=`<div class="pn"><button class="x" data-x aria-label="بستن">×</button>${h}</div>`;$('guide').classList.add('on')}
-function yearCompare(y){
-  const target=L.find(o=>o.y===y);
-  if(!target)return;
-  const curPer=per(cur),tarPer=per(target);
-  const pct=ypct(curPer,tarPer);
-  
-  // Calculate metrics for both years
-  const curTot=tot(cur),tarTot=tot(target);
-  const curNC=nc(cur),tarNC=nc(target);
-  const curNK=nk(cur),tarNK=nk(target);
-  const curRet=rt(cur),tarRet=rt(target);
-  
-  const pctTot=curTot&&tarTot?Math.round((curTot-tarTot)/tarTot*100):null;
-  const pctNC=curNC&&tarNC?Math.round((curNC-tarNC)/tarNC*100):null;
-  const pctNK=curNK&&tarNK?Math.round((curNK-tarNK)/tarNK*100):null;
-  const pctRet=tarRet?Math.round((curRet-tarRet)/tarRet*100):null;
-  
-  const metric=(label,curVal,tarVal,pct,unit='')=>{
-    const chg=pct!=null?`<span style="color:${pct>=0?'#10b981':'#ef4444'}">${pct>0?'+':''}${String(pct).replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[c])}٪</span>`:'—';
-    return `<tr><td style="padding:8px;border-bottom:1px solid #e2e8f0">${label}</td><td style="padding:8px;text-align:center;border-bottom:1px solid #e2e8f0"><b>${fm(curVal)}${unit}</b></td><td style="padding:8px;text-align:center;border-bottom:1px solid #e2e8f0">${fm(tarVal)}${unit}</td><td style="padding:8px;text-align:center;border-bottom:1px solid #e2e8f0">${chg}</td></tr>`;
-  };
-  
-  modal(`<h3>مقایسه ${yname(cur)} با ${yname(target)}</h3>
-  <p class="note">مقایسه دوره ${MONTHS[0]} تا آخر ${MONTHS[up-1]}</p>
-  <div style="margin:20px 0">
-    <table style="width:100%;border-collapse:collapse">
-      <tr style="background:#f8fafc">
-        <th style="padding:10px;text-align:right;border-bottom:2px solid #cbd5e1">شاخص</th>
-        <th style="padding:10px;text-align:center;border-bottom:2px solid #cbd5e1">${yname(cur).split(' ')[0]}</th>
-        <th style="padding:10px;text-align:center;border-bottom:2px solid #cbd5e1">${yname(target).split(' ')[0]}</th>
-        <th style="padding:10px;text-align:center;border-bottom:2px solid #cbd5e1">تغییر</th>
-      </tr>
-      ${metric('فروش متراژی',curPer,tarPer,pct,' متر')}
-      ${metric('کل فروش سالانه',curTot,tarTot,pctTot,' متر')}
-      ${metric('تعداد مشتریان',curNC,tarNC,pctNC,'')}
-      ${metric('تعداد کدها',curNK,tarNK,pctNK,'')}
-      ${metric('مرجوعی',Math.abs(curRet),Math.abs(tarRet),pctRet,' متر')}
-    </table>
-  </div>
-  <div style="margin-top:20px">
-    <h4>بهترین کدها در ${yname(target).split(' ')[0]}</h4>
-    ${codeBlock(target.co,target.mx,'کدهای برتر')}
-  </div>
-  <div style="margin-top:20px">
-    <h4>بهترین مشتریان در ${yname(target).split(' ')[0]}</h4>
-    ${custBlock(target.cu,target.mx,'مشتریان برتر')}
-  </div>`);
-}
 function codeProfile(k){
   const o=ACC.code[k];if(!o)return;const mx=ACC.maxM;
   const cu=Object.entries(o.cu).filter(([,v])=>v!==0).sort((a,b)=>b[1]-a[1]),top=cu[0]?cu[0][1]:1;
@@ -2569,7 +2305,7 @@ function shopProfile(id){
   ${a?`<tr><td>حسابداری</td>${rowsM.map(k=>mcell(Math.round(a.mo[k]*10)/10,!a.mo[k]?'z':'')).join('')}</tr><tr><td>اختلاف</td>${rowsM.map(k=>{const d=Math.round((a.mo[k]-(s.m[k]||0))*10)/10;return `<td class="n" style="${d?'color:#b45309':''}">${d?fa(d):''}</td>`}).join('')}</tr>`:''}</table></div>`;
   if(a){
     const act={},old={};Object.entries(a.codes).forEach(([k,v])=>(isAct(v.g)?act:old)[k]=v);
-    h+=codeBlock(act,mx,'کدهای بوک جدید که می‌خرد')+codeBlock(old,mx,'کدهای قدیمی / خارج شده');
+    h+=codeBlock(act,mx,'کدهای بوک جدید که می‌خرد')+codeBlock(old,mx,'کدهای قدیمی / خارج‌شده');
     h+=`<p class="note">نام در حسابداری: ${a.cust.map(esc).join('، ')}</p>`;
   }else h+=`<p class="note">${ACC?'برای این مغازه خرید ثبت‌شده‌ای در حسابداری پیدا نشد (فروش صفر).':'برای دیدن کدها، اکسل حسابداری را بارگذاری کنید.'}</p>`;
   modal(h);
@@ -2577,7 +2313,7 @@ function shopProfile(id){
 function custProfile(c){
   const u=ACC&&ACC.cust[c];if(!u)return;window._rt=ACC.RET[c]?`<p class="note" style="color:#dc2626">برگشت از فروش: ${fm(-ACC.RET[c].q)} متر (از جمع کم شده)</p>`:'';const mx=ACC.maxM;
   const act={},old={};Object.entries(u.codes).forEach(([k,v])=>(isAct(v.g)?act:old)[k]=v);
-  modal(`<h3>${esc(u.name)}</h3><p class="note">بدون کالیته (در لیست مغازه‌ها نیست) · ${fm(u.tot)} متر</p><div class="wrap"><table><tr>${MONTHS.slice(0,mx).map(m=>`<th class="n">${m.slice(0,4)}</th>`).join('')}</tr><tr>${u.mo.slice(1,mx+1).map(v=>mcell(Math.round(v*10)/10,v===0?'z':'')).join('')}</tr></table></div>`+codeBlock(act,mx,'بوک جدید')+codeBlock(old,mx,'قدیمی / خارج شده'));
+  modal(`<h3>${esc(u.name)}</h3><p class="note">بدون کالیته (در لیست مغازه‌ها نیست) · ${fm(u.tot)} متر</p><div class="wrap"><table><tr>${MONTHS.slice(0,mx).map(m=>`<th class="n">${m.slice(0,4)}</th>`).join('')}</tr><tr>${u.mo.slice(1,mx+1).map(v=>mcell(Math.round(v*10)/10,v===0?'z':'')).join('')}</tr></table></div>`+codeBlock(act,mx,'بوک جدید')+codeBlock(old,mx,'قدیمی / خارج‌شده'));
 }
 const LCOL=['#2f5bea','#16a34a','#f59e0b','#dc2626','#7c3aed','#0891b2'];
 // نمودار خطی: هر سری = یک نماینده، محور افقی ماه‌ها تا ماه جاری
@@ -2668,28 +2404,7 @@ $('guide').onclick=e=>{
   if(b){S.tab=b.dataset.go;closeGuide();draw();scrollTo(0,0)}
 };
 function tapDrill(k){S.drill=S.drill===k?null:k;draw();if(S.drill){const el=$('drill');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}}
-$('app').addEventListener('click',e=>{
-  const dx=e.target.closest&&e.target.closest('[data-dx]');
-  if(dx){S.drill=null;S.addedEdit=false;draw();return}
-  const ted=e.target.closest&&e.target.closest('[data-toggle-edit]');
-  if(ted){S.addedEdit=!S.addedEdit;draw();return}
-  const remNew=e.target.closest&&e.target.closest('[data-rem-new]');
-  if(remNew){removeNewShop(remNew.dataset.remNew);return}
-  const addNew=e.target.closest&&e.target.closest('[data-add-new]');
-  if(addNew){addNewShop(addNew.dataset.addNew);return}
-  const toggleSheet=e.target.closest&&e.target.closest('[data-toggle-sheet]');
-  if(toggleSheet){
-    const uid=toggleSheet.dataset.toggleSheet;
-    const el=$(uid);
-    if(el)el.style.display=el.style.display==='none'?'block':'none';
-    return
-  }
-  const td=e.target.closest&&e.target.closest('[data-d]');
-  if(td){tapDrill(td.dataset.d);return}
-  const c=e.target.closest&&e.target.closest('[data-csub]');
-  if(c){S.csub=c.dataset.csub;draw();return}
-  if(e.target.closest&&e.target.closest('.pb-click'))openGuide()
-});
+$('app').addEventListener('click',e=>{const dx=e.target.closest&&e.target.closest('[data-dx]');if(dx){S.drill=null;draw();return}const td=e.target.closest&&e.target.closest('[data-d]');if(td){tapDrill(td.dataset.d);return}const c=e.target.closest&&e.target.closest('[data-csub]');if(c){S.csub=c.dataset.csub;draw();return}if(e.target.closest&&e.target.closest('.pb-click'))openGuide()});
 $('app').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.pb-click')){e.preventDefault();openGuide();return}if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-d]')){e.preventDefault();tapDrill(e.target.closest('[data-d]').dataset.d)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGuide()});
 function lockView(){
@@ -2772,7 +2487,6 @@ function overView(){
   const allT=l=>`<table class="bt" style="font-size:12px"><tr><th>کد</th><th>موجودی</th><th>فروش/ماه</th><th>پوشش</th><th>وضعیت</th></tr>${l.map(x=>{const st=ST(x),o=ordered.has(x.c);return `<tr>${cd(x)}<td class="n">${fm(x.s)}</td><td class="n">${fm(Math.round(x.avg))}</td><td class="n">${cv(x)}</td><td style="color:${st[1]}"><b>${st[0]}</b>${o?' · در جریان':x.sug>0?' · سفارش '+fm(x.sug)+' م':''}</td></tr>`}).join('')}</table>`;
   return `<div class="box" data-cap><h2>${sfTitle()}</h2><div class="seg sfs">${sfBtns()}</div>${listBody()}
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">${kp('موجودی کل',fm(T.s)+' متر')}${kp('ارزش موجودی',mt(T.v)+' م.ت')}${kp('تعداد کد (آلبوم)',fa(by.paya.length+by.delvan.length))}${kp('طاقه (≥۱ متر)',fa(T.r))}</div>
-  <p class="note" style="margin:0 0 8px">گروه هر کد (پایا/دلوان/خارجی) از اکسل حساب‌داری و بر مبنای جدیدترین ماه خوانده می‌شود؛ هر کد که در اکسل گروه «خارجی/سایر» بگیرد، به‌طور خودکار از سفارش‌های پایا و دلوان حذف می‌شود. موجودی انبار از آخرین فایل انبار ارسال‌شده${WH&&WH.up?' ('+esc(WH.up)+')':''} محاسبه شده است.</p>
   ${whOver()}
   ${sec('به تفکیک کارخانه','فروش ماهانه = جمع میانگین فروش کدها بر مبنای تنظیم «مبنای فروش»؛ سفارش در جریان = هنوز به انبار کارخانه نرسیده')}
   ${facCharts}
@@ -2858,8 +2572,7 @@ function listBody(){
   const rows=[].concat(stkRows('paya'),stkRows('delvan')).map(x=>{
     const fk=x.g&&/DELVAN/i.test(x.g)?'delvan':'paya',t=O.tr.filter(r=>r.c===x.c&&r.g===fk).pop();
     const l0=t?trLvl(t):0,l=l0===6?0:l0;
-    const isPD=x.g&&(/PAYA/i.test(x.g)||/DELVAN/i.test(x.g));
-    return {...x,fac:x.g&&/DELVAN/i.test(x.g)?'delvan':'paya',l,dt:t&&t.dt||'',sd:l===1?(t&&t.dt||''):(t&&t.sd&&t.sd[l]||''),fm:t&&l0===5?trRem(t):0,fo:t&&t.fm||0,to:t&&+t.ord||0,tr:!!t&&l0!==6&&isPD};
+    return {...x,fac:x.g&&/DELVAN/i.test(x.g)?'delvan':'paya',l,dt:t&&t.dt||'',sd:l===1?(t&&t.dt||''):(t&&t.sd&&t.sd[l]||''),fm:t&&l0===5?trRem(t):0,fo:t&&t.fm||0,to:t&&+t.ord||0,tr:!!t&&l0!==6};
   });
   const ST=[['ثبت نشده',0,'#6b7280'],...TSH.map((n,i)=>[n,i+1,['#b9770e','#2563eb','#7c3aed','#0a8f5b','#1e8449'][i]])];
   window.LV_ROWS=rows;window.LV_ST=ST;const cnt=l=>rows.filter(x=>x.l===l).length;
@@ -2929,13 +2642,13 @@ function viewStock(){
   </div>
 `;
   return `<div class="box" data-cap><h2>${sfTitle()}</h2>${fseg}
-  ${isOther?'<p class="note">این کدها (امید جیناک، خارج شده از بوک و بدون گروه) به کارخانهٔ دلوان یا پایا سفارش داده نمی‌شوند؛ فقط موجودی و آمار فروش نمایش داده می‌شود.</p>':''}
+  ${isOther?'<p class="note">این کدها (امید جیناک، خارج‌شده از بوک و بدون گروه) به کارخانهٔ دلوان یا پایا سفارش داده نمی‌شوند؛ فقط موجودی و آمار فروش نمایش داده می‌شود.</p>':''}
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center">
    ${tabsHtml(O)}
      <span class="note">${esc(ORDMSG)}</span>
   </div>
   <div class="wrap"><table class="bt"><tr><th>#</th><th>کد</th><th>وضعیت</th><th>پیگیری سفارش</th><th class="n">موجودی (متر)</th><th class="n">طاقه</th>${SMON.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">جمع ${fa(NM)} ماه</th><th class="n">مردودی</th><th class="n">فروش ماهانه</th><th class="n">پوشش (ماه)</th><th class="n">پیشنهاد</th><th class="n">سفارش (متر)</th></tr>
-  ${R.map((x,i)=>`<tr class="clk" data-code="${esc(x.c)}"><td>${fa(i+1)}</td><td dir="ltr" style="text-align:right">${esc(x.c)}</td><td>${stat(x)}</td><td>${ordStg(x)}</td><td class="n"><b>${fm(x.s)}</b></td><td class="n">${fa(x.r)}</td>${x.m.map(v=>`<td class="n">${v?fm(v):'-'}</td>`).join('')}<td class="n"><b>${fm(x.m.reduce((a,b)=>a+b,0))}</b></td><td class="n">${(x.rt||[]).some(v=>v)?fm(x.rt.reduce((a,b)=>a+b,0)):'-'}</td><td class="n">${fm(x.avg)}</td><td class="n">${x.cover==null?'-':fm(x.cover)}</td><td class="n">${x.sug?fm(x.sug):'-'}</td><td class="n"><input class="o_in" data-c="${esc(x.c)}" type="number" min="0" step="10" value="${x.ord||''}" style="width:90px"></td></tr>`).join('')||'<tr><td colspan="20" class="note">موردی نیست.</td></tr>'}
+  ${R.map((x,i)=>`<tr><td>${fa(i+1)}</td><td dir="ltr" style="text-align:right">${esc(x.c)}</td><td>${stat(x)}</td><td>${ordStg(x)}</td><td class="n"><b>${fm(x.s)}</b></td><td class="n">${fa(x.r)}</td>${x.m.map(v=>`<td class="n">${v?fm(v):'-'}</td>`).join('')}<td class="n"><b>${fm(x.m.reduce((a,b)=>a+b,0))}</b></td><td class="n">${(x.rt||[]).some(v=>v)?fm(x.rt.reduce((a,b)=>a+b,0)):'-'}</td><td class="n">${fm(x.avg)}</td><td class="n">${x.cover==null?'-':fm(x.cover)}</td><td class="n">${x.sug?fm(x.sug):'-'}</td><td class="n"><input class="o_in" data-c="${esc(x.c)}" type="number" min="0" step="10" value="${x.ord||''}" style="width:90px"></td></tr>`).join('')||'<tr><td colspan="20" class="note">موردی نیست.</td></tr>'}
   </table></div>${filt}${kpi}${fsum}${whFac(S.sf)}</div>`;
 }
 const TSTG=[['ord','ثبت سفارش'],['bafat','بافت'],['rang','رنگ‌ریزی'],['taq','تاق‌پیچی'],['anbar','در انبار کارخانه']];
@@ -2969,7 +2682,7 @@ function trackHtml(O){
   const F=S.sf||'paya';
   if(F==='other')return '<p class="note">پیگیری سفارش فقط برای پایا و دلوان است.</p>';
   const fn=SFAC.find(f=>f[0]===F)[2];
-  const items=O.tr.map((x,i)=>({x,i})).filter(o=>{const stk=STK.find(s=>s.c===o.x.c);const isPD=stk&&stk.g&&(/PAYA/i.test(stk.g)||/DELVAN/i.test(stk.g));return o.x.g===F&&!o.x.done&&isPD}),doneL=O.tr.filter(x=>{const stk=STK.find(s=>s.c===x.c);const isPD=stk&&stk.g&&(/PAYA/i.test(stk.g)||/DELVAN/i.test(stk.g));return x.g===F&&x.done&&isPD}),at5=O.tr.filter(x=>{const stk=STK.find(s=>s.c===x.c);const isPD=stk&&stk.g&&(/PAYA/i.test(stk.g)||/DELVAN/i.test(stk.g));return x.g===F&&trLvl(x)===5&&isPD});
+  const items=O.tr.map((x,i)=>({x,i})).filter(o=>o.x.g===F&&!o.x.done),doneL=O.tr.filter(x=>x.g===F&&x.done),at5=O.tr.filter(x=>x.g===F&&trLvl(x)===5);
   const used=new Set(O.tr.filter(x=>x.g===F).map(x=>x.c));
   const codes=[...new Set(STK.filter(x=>fn(x.g||'')).map(x=>x.c))].sort((p,q)=>p.localeCompare(q,'en',{numeric:true}));
   const inp='box-sizing:border-box;padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;font-size:16px;min-width:0';
@@ -2977,18 +2690,17 @@ function trackHtml(O){
   const add=TRADD?`<div style="margin:8px 0"><div class="note" style="margin:0 0 4px">تاریخ ثبت سفارش (شمسی)</div><input id="tr_dt" value="${jtoday()}" dir="ltr" placeholder="yyyy/mm/dd" style="${inp};width:100%;direction:ltr"></div><div style="display:grid;grid-template-columns:2fr 1fr auto;gap:6px;margin:8px 0;align-items:center"><select id="tr_add" style="${inp};direction:ltr"><option value="">انتخاب کد…</option></select><input id="tr_m" type="number" min="0" placeholder="متراژ سفارش" style="${inp};width:100%"><button class="btn" id="tr_addb" style="padding:9px 12px">ثبت</button></div><div id="tr_info" class="note" style="margin:0 0 6px"></div>`:'';
   const exf=TREX?(at5.length?`<div style="margin:8px 0;padding:10px;background:#f1f5fb;border-radius:12px"><div class="note" style="margin:0 0 4px">کد را انتخاب کنید و متر خروج‌شده را بنویسید. (خروج کامل = وارد کردن کل متر باقی‌مانده)</div><select id="ex_c" style="${inp};direction:ltr;width:100%;margin-bottom:6px"><option value="">انتخاب کد…</option>${at5.map(x=>`<option value="${O.tr.indexOf(x)}">${esc(x.c)} — باقی‌مانده ${fm(trRem(x))} متر</option>`).join('')}</select><div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center"><input id="ex_m" type="number" min="0" placeholder="متر خروج" style="${inp};width:100%"><input id="ex_d" value="${jtoday()}" dir="ltr" placeholder="yyyy/mm/dd" style="${inp};width:100%;direction:ltr"><button class="btn" id="ex_b" style="padding:9px 12px">ثبت</button></div></div>`:'<p class="note">کدی در مرحله «انبار کارخانه» نیست.</p>'):'';
   const doneH=doneL.length?`<div style="margin-top:12px"><div style="font-weight:700;margin-bottom:6px">✅ خروج کامل (${fa(doneL.length)} کد)</div>${doneL.map(x=>{const i=O.tr.indexOf(x),n=(x.xo||[]).length;return `<details style="border:1px solid #dfe7f5;border-radius:10px;padding:6px 10px;margin-bottom:6px"><summary style="cursor:pointer;font-size:12px"><b dir="ltr">${esc(x.c)}</b> · ${fm(trOut(x))} متر · ${fa(n)} بار خروج</summary><div style="font-size:11px;margin-top:6px">${(x.xo||[]).map(e=>`<div style="display:flex;justify-content:space-between;border-top:1px dashed #e2e8f0;padding:3px 0"><span dir="ltr">${esc(e.d)}</span><span>${fm(e.m)} متر</span></div>`).join('')}<button class="tr_undo btn sec" data-i="${i}" style="margin-top:6px;height:30px;padding:0 10px;font-size:11px">↩ لغو آخرین خروج</button></div></details>`}).join('')}</div>`:'';
-  const stM=(x,k)=>{if(k===4&&x.fm)return +x.fm;return x.stm&&x.stm[k]?+x.stm[k].m:0},stD=(x,k)=>(x.stm&&x.stm[k]?x.stm[k].d:'');
+  const stM=(x,k)=>(x.stm&&x.stm[k]?+x.stm[k].m:0),stD=(x,k)=>(x.stm&&x.stm[k]?x.stm[k].d:'');
   const cell=(x,k)=>{const l=trLvl(x),ok=l>k,cur=l===k+1,idx=O.tr.indexOf(x);
     if(TREDIT){
       const mv=k>0&&k<5?(stM(x,k)||''):'',bg=cur?'background:#eaf6ee':'',dateDisplay=k>0&&stD(x,k)?`<div style="font-size:9px;color:#888;margin-top:3px;direction:ltr">${fa(String(stD(x,k)).slice(5))}</div>`:'';
-      const boltInfo=k===4&&x.c?(()=>{const bs=bStock(x.c);return bs?`<div style="font-size:9px;color:#059669;margin-top:2px;font-weight:600">📦 ${fm(Math.round(bs*10)/10)}</div>`:''})():'';
-      return k===0?`<td style="text-align:center;${bg}">${x.ord?fm(x.ord):'—'}</td>`:`<td style="text-align:center;padding:5px 3px;${bg}"><input type="number" min="0" step="0.01" class="tr_sm" data-i="${idx}" data-k="${k}" value="${mv}" placeholder="متر" style="width:100%;max-width:85px;padding:4px 3px;font-size:11px;font-weight:500;border:2px solid ${mv?'#10b981':'#cfd6e4'};border-radius:6px;text-align:center;box-sizing:border-box">${boltInfo}${dateDisplay}${k===4&&ok?`<button class="tr_fe" data-i="${idx}" style="border:0;background:#eef3fb;border-radius:6px;font-size:9px;padding:3px 5px;margin-top:3px;width:100%;cursor:pointer;font-weight:500">✎ تلف</button>`:''}</td>`}
-    const pend=Math.max(0,(+x.ord||0)-(+x.fm||0)-(+x.ls||0)),ex5=(x.fm&&pend>0?'<div style="font-size:10px;color:#b45309">مانده '+fm(pend)+'</div>':'')+(x.ls>0?'<div style="font-size:10px;color:#c0392b">تلف '+fm(+x.ls)+'</div>':'');
-    const t=k===0?(x.ord?fm(x.ord):'✓'):k===4&&ok?(x.fm?(x.xo&&x.xo.length?fm(x.fm)+' ← '+fm(trRem(x))+'<div style="font-size:10px;color:#64748b">'+fa(x.xo.length)+' بار</div>':fm(x.fm))+ex5:'✓'):(k>0&&k<5&&stM(x,k)>0?fm(stM(x,k)):'✓');
-    const sdv=k>0&&stD(x,k)?`<div style="font-size:10px;font-weight:400;color:#64748b;direction:ltr">${fa(String(stD(x,k)).slice(5))}</div>`:'';
-    return `<td style="text-align:center;font-size:13px;${cur?'background:#eaf6ee;font-weight:700':''};color:${ok?'#1e8449':'#cbd5e1'}">${ok?t+sdv:'·'}</td>`};
-  const rows=items.map(({x})=>`<tr class="clk" data-code="${esc(x.c)}"><td dir="ltr" style="text-align:right;font-size:13px;white-space:nowrap;padding:6px 4px"><b>${esc(x.c)}</b>${TREDIT?`<br><input class="tr_dte" data-i="${O.tr.indexOf(x)}" value="${esc(x.dt||'')}" placeholder="yyyy/mm/dd" dir="ltr" style="width:85px;font-size:11px;padding:3px 4px;border:1px solid #cfd6e4;border-radius:6px;font-family:inherit">`:`<div style="font-size:10px;color:#64748b">${esc(x.dt||'—')}</div>`}</td>${[0,1,2,3,4].map(k=>cell(x,k)).join('')}${TREDIT?`<td style="text-align:center;padding:6px 4px"><button class="tr_del" data-i="${O.tr.indexOf(x)}" style="border:0;background:#fdecea;color:#c0392b;border-radius:8px;padding:4px 7px;font-size:14px">🗑</button></td>`:''}</tr>`).join('');
-  return `${bar}${exf}${add}${items.length?`<div class="wrap"><table class="bt" style="font-size:12px;table-layout:auto;width:100%;border-collapse:collapse"><tr><th style="width:20%;min-width:95px;padding:6px 4px;font-size:12px">کد</th>${TSH.map((t,i)=>`<th style="text-align:center;font-size:12px;padding:6px 4px;min-width:${TREDIT?'100px':'60px'};white-space:nowrap">${t}</th>`).join('')}${TREDIT?'<th style="width:40px;padding:6px 4px"></th>':''}</tr>${rows}</table></div><p class="note" style="margin-top:6px">${TREDIT?'<strong>ویرایش:</strong> متراژ هر مرحله را در کادر ورود کنید. تاریخ خودکار ثبت می‌شود. برای انبار، دکمه «✎ تلف» را بزنید.':'<strong>نمایش:</strong> ستون سبز مرحلهٔ فعلی هر کد است. برای ویرایش و حذف، دکمهٔ «ویرایش» را انتخاب کنید.'}</p>`:'<p class="note">هنوز کدی برای پیگیری اضافه نشده.</p>'}
+      return k===0?`<td style="text-align:center;${bg}">${x.ord?fm(x.ord):'—'}</td>`:`<td style="text-align:center;padding:5px 3px;${bg}"><input type="number" min="0" step="0.01" class="tr_sm" data-i="${idx}" data-k="${k}" value="${mv}" placeholder="متر" style="width:100%;max-width:85px;padding:4px 3px;font-size:11px;font-weight:500;border:2px solid #cfd6e4;border-radius:6px;text-align:center;box-sizing:border-box">${dateDisplay}${k===4&&ok?`<button class="tr_fe" data-i="${idx}" style="border:0;background:#eef3fb;border-radius:6px;font-size:9px;padding:3px 5px;margin-top:3px;width:100%;cursor:pointer;font-weight:500">✎ تلف</button>`:''}</td>`}
+    const pend=Math.max(0,(+x.ord||0)-(+x.fm||0)-(+x.ls||0)),ex5=(x.fm&&pend>0?'<div style="font-size:8px;color:#b45309">مانده '+fm(pend)+'</div>':'')+(x.ls>0?'<div style="font-size:8px;color:#c0392b">تلف '+fm(+x.ls)+'</div>':'');
+    const t=k===0?(x.ord?fm(x.ord):'✓'):k===4&&ok?(x.fm?(x.xo&&x.xo.length?fm(x.fm)+' ← '+fm(trRem(x))+'<div style="font-size:8px;color:#64748b">'+fa(x.xo.length)+' بار</div>':fm(x.fm))+ex5:'✓'):(k>0&&k<5&&stM(x,k)>0?fm(stM(x,k)):'✓');
+    const sdv=k>0&&stD(x,k)?`<div style="font-size:8px;font-weight:400;color:#64748b;direction:ltr">${fa(String(stD(x,k)).slice(5))}</div>`:'';
+    return `<td style="text-align:center;${cur?'background:#eaf6ee;font-weight:700':''};color:${ok?'#1e8449':'#cbd5e1'}">${ok?t+sdv:'·'}</td>`};
+  const rows=items.map(({x})=>`<tr><td dir="ltr" style="text-align:right;font-size:10px;white-space:nowrap;padding:5px 3px"><b>${esc(x.c)}</b>${TREDIT?`<br><input class="tr_dte" data-i="${O.tr.indexOf(x)}" value="${esc(x.dt||'')}" placeholder="yyyy/mm/dd" dir="ltr" style="width:85px;font-size:10px;padding:2px 3px;border:1px solid #cfd6e4;border-radius:6px;font-family:inherit">`:`<div style="font-size:8px;color:#64748b">${esc(x.dt||'—')}</div>`}</td>${[0,1,2,3,4].map(k=>cell(x,k)).join('')}${TREDIT?`<td style="text-align:center;padding:5px 3px"><button class="tr_del" data-i="${O.tr.indexOf(x)}" style="border:0;background:#fdecea;color:#c0392b;border-radius:8px;padding:3px 6px;font-size:13px">🗑</button></td>`:''}</tr>`).join('');
+  return `${bar}${exf}${add}${items.length?`<div class="wrap"><table class="bt" style="font-size:9px;table-layout:auto;width:100%;border-collapse:collapse"><tr><th style="width:20%;min-width:95px;padding:4px 2px;font-size:9px">کد</th>${TSH.map((t,i)=>`<th style="text-align:center;font-size:9px;padding:4px 2px;min-width:${TREDIT?'100px':'60px'};white-space:nowrap">${t}</th>`).join('')}${TREDIT?'<th style="width:40px;padding:4px 2px"></th>':''}</tr>${rows}</table></div><p class="note" style="margin-top:6px">${TREDIT?'<strong>ویرایش:</strong> متراژ هر مرحله را در کادر ورود کنید. تاریخ خودکار ثبت می‌شود. برای انبار، دکمه «✎ تلف» را بزنید.':'<strong>نمایش:</strong> ستون سبز مرحلهٔ فعلی هر کد است. برای ویرایش و حذف، دکمهٔ «ویرایش» را انتخاب کنید.'}</p>`:'<p class="note">هنوز کدی برای پیگیری اضافه نشده.</p>'}
   ${doneH}
   <div class="note" style="margin-top:6px">${esc(ORDMSG)}</div>`;
 }
@@ -3068,12 +2780,11 @@ function _draw(){
   clist:'<path d="M9 6h12M9 12h12M9 18h12M3 6h2M3 12h2M3 18h2"/>',
   stock:'<path d="M3 9l9-5 9 5v11H3zM8 20v-6h8v6M3 9h18"/>',
   pg:'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".6"/>',
-  disc:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>',
-  pricelist:'<path d="M4 7h16M6 15h2M6 19h2M10 15h8M10 19h8M4 11h16"/>'};
-  const GR=[['میز کار',['over','shops','inactive','fu','collect','stock']],['شبکهٔ فروش',['repc','sheets','codes']],['گزارش‌ها و پخش',['years','plan','clist','disc','pg','pricelist']]];
+  disc:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>'};
+  const GR=[['میز کار',['over','shops','inactive','fu','collect','stock']],['شبکهٔ فروش',['repc','sheets','codes']],['گزارش‌ها و پخش',['years','plan','clist','disc','pg']]];
   const CH='<svg class="nc" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>';
   $('nav').innerHTML=GR.map(([g,ks])=>`<div class="ng">${g}</div>`+ks.map(k=>{const t=TABS.find(x=>x[0]===k)[1];return `<button class="${S.tab===k?'on':''}" data-t="${k}">${P(IC[k])}<span class="nt">${t}</span>${CH}</button>`}).join('')).join('');}
-  const v={over:viewOver,shops:viewShops,inactive:viewInactive,fu:viewFU,collect:viewCollect,sheets:viewSheetsReps,repc:viewRepC,codes:viewCodes,years:viewYears,plan:viewPlan,clist:viewCList,disc:viewDisc,pg:viewPg,stock:viewStock,pricelist:viewPricelist,settings:viewSettings}[S.tab];
+  const v={over:viewOver,shops:viewShops,inactive:viewInactive,fu:viewFU,collect:viewCollect,sheets:viewSheetsReps,repc:viewRepC,codes:viewCodes,years:viewYears,plan:viewPlan,clist:viewCList,disc:viewDisc,pg:viewPg,stock:viewStock,settings:viewSettings}[S.tab];
   $('app').innerHTML=v();
   if(S.tab==='shops')bindShops();
   if(S.tab==='sheets')bindSheets();
@@ -3082,7 +2793,6 @@ function _draw(){
   if(S.tab==='disc')bindDisc();
   if(S.tab==='pg')bindPg();
   if(S.tab==='stock')bindStock();
-  if(S.tab==='pricelist')bindPricelist();
   if(S.tab==='settings')bindSettings();
 }
 const MQ=window.matchMedia('(max-width:2500px)');
@@ -3117,7 +2827,7 @@ $('wfile').onchange=async e=>{
   try{
     const W=whBuild(whParseXml(await f.text()));
     if(!W.n)alert('هیچ ردیف ضایعات، اضافه طاقه یا خرید در این فایل پیدا نشد.');
-    else{W.up=new Date().toLocaleDateString('fa-IR')+' · '+f.name;WH=W;localStorage.setItem('rionWH',JSON.stringify(W));syncStkGroups();alert('✔ اکسل انبار ذخیره شد ('+fa(W.n)+' ردیف استفاده‌شد)');draw()}
+    else{W.up=new Date().toLocaleDateString('fa-IR')+' · '+f.name;WH=W;localStorage.setItem('rionWH',JSON.stringify(W));alert('✔ اکسل انبار ذخیره شد ('+fa(W.n)+' ردیف استفاده‌شد)');draw()}
   }catch(err){alert('خطا در خواندن فایل: '+err.message)}
   e.target.value='';
 };
@@ -3163,10 +2873,7 @@ $('app').addEventListener('click',e=>{
   if(rs){S.rsub=rs.dataset.rsub;draw();return}
   if(ev&&!e.target.closest('[data-shop]')){evProfile(ev.dataset.evk);return}
   const bt=e.target.closest('[data-bolt]');if(bt){boltModal(bt.dataset.bolt);return}
-  const isInput=e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||e.target.tagName==='BUTTON'||e.target.closest('button')||e.target.closest('input')||e.target.closest('select')||e.target.closest('textarea');
-  if(isInput)return;
-  const c=e.target.closest('[data-code]'),s=e.target.closest('[data-shop]'),u=e.target.closest('[data-cust]'),k=e.target.closest('[data-ksub]'),ys=e.target.closest('[data-ysub]'),yy=e.target.closest('[data-ysel]'),ycmp=e.target.closest('[data-ycmp]');
-  if(ycmp){yearCompare(+ycmp.dataset.ycmp);return}
+  const c=e.target.closest('[data-code]'),s=e.target.closest('[data-shop]'),u=e.target.closest('[data-cust]'),k=e.target.closest('[data-ksub]'),ys=e.target.closest('[data-ysub]'),yy=e.target.closest('[data-ysel]');
   if(ys){S.ysub=ys.dataset.ysub;draw();return}
   if(yy){S.ysel=+yy.dataset.ysel;draw();return}
   if(k){S.ksub=k.dataset.ksub;draw();return}
@@ -3174,205 +2881,9 @@ $('app').addEventListener('click',e=>{
 });
 window.addEventListener('message',e=>{const n=e.data&&e.data.shopName;if(!n)return;const i=shopId({name:n});if(i>=0)shopProfile(i)});
 $('guide').addEventListener('click',e=>{
-  const isInput=e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||e.target.tagName==='BUTTON'||e.target.closest('button')||e.target.closest('input')||e.target.closest('select')||e.target.closest('textarea');
-  if(isInput)return;
   const c=e.target.closest('[data-code]'),s=e.target.closest('[data-shop]'),u=e.target.closest('[data-cust]');
   if(c)codeProfile(c.dataset.code);else if(s)shopProfile(+s.dataset.shop);else if(u)custProfile(u.dataset.cust);
 });
-
-function getCodeSalesMonthly(code){
-  const mo={};for(let i=1;i<=12;i++)mo[i]=0;
-  if(ACC&&ACC.rows)ACC.rows.forEach(r=>{
-    if(String(r[2]).trim()===String(code).trim()&&r[6]>0&&r[5]>0)mo[r[6]]=(mo[r[6]]||0)+r[5];
-  });
-  return mo;
-}
-
-function viewPricelist(){
-  if(!STK||!STK.length)return '<p class="note">داده‌ای وجود ندارد.</p>';
-  const mode=S.plm||'active';
-  const q=(S.plq||'').trim().toLowerCase();
-  const grp=S.plg||'all';
-  
-  let albumCodes=[],groups=[],filtered=[];
-  
-  if(mode==='active'){
-    if(!ACC||!ACC.code||!Object.keys(ACC.code).length)return '<p class="note">کد فروش‌شده‌ای وجود ندارد.</p>';
-    albumCodes=Object.keys(ACC.code);
-    groups=[...new Set(STK.filter(x=>albumCodes.includes(x.c)).map(x=>x.g).filter(Boolean))];
-    filtered=STK.filter(x=>{
-      if(!albumCodes.includes(x.c))return false;
-      if(q&&!x.c.toLowerCase().includes(q))return false;
-      if(grp!=='all'&&x.g!==grp)return false;
-      return true;
-    });
-  }else{
-    const discontinued=STK.filter(x=>x.g==='خارج');
-    if(!discontinued.length)return '<p class="note">کد خارج شده‌ای وجود ندارد.</p>';
-    groups=[...new Set(discontinued.map(x=>x.g).filter(Boolean))];
-    filtered=discontinued.filter(x=>{
-      if(q&&!x.c.toLowerCase().includes(q))return false;
-      if(grp!=='all'&&x.g!==grp)return false;
-      return true;
-    });
-  }
-  const customPrices=JSON.parse(localStorage.getItem('rionPriceList')||'{}');
-  const html=`<div class="box" data-cap>
-    <h2>لیست قیمت</h2>
-    <div style="display:flex;gap:8px;margin:10px 0">
-      <button class="btn ${mode==='active'?'':'sec'}" id="pl_mode_active">کدهای فعال</button>
-      <button class="btn ${mode==='discontinued'?'':'sec'}" id="pl_mode_disc">کدهای خارج شده</button>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">
-      <input id="pl_q" placeholder="جستجوی کد…" value="${esc(S.plq||'')}" style="padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;width:100%">
-      <select id="pl_g" style="padding:8px;border:1px solid #cfd6e4;border-radius:8px;font:inherit">
-        <option value="all" ${grp==='all'?'selected':''}>تمام گروه‌ها (${fa(filtered.length)} کد)</option>
-        ${groups.map(g=>`<option value="${esc(g)}" ${grp===g?'selected':''}>${esc(g)} (${fa(filtered.filter(x=>x.g===g).length)} کد)</option>`).join('')}
-      </select>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:10px 0">
-      <button class="btn" id="pl_exp_xls">📊 اکسل</button>
-      <button class="btn" id="pl_exp_img">🖼 تصویر</button>
-      <button class="btn" id="pl_exp_pdf">📄 PDF</button>
-      <button class="btn sec" id="pl_reset">بازنشانی قیمت‌ها</button>
-    </div>
-    <div class="wrap">
-      <table class="bt">
-        <tr>
-          <th>#</th>
-          <th>کد</th>
-          <th>گروه</th>
-          <th>موجودی</th>
-          <th class="n">قیمت (ریال)</th>
-          <th class="n">قیمت سفارشی</th>
-          <th class="n">تغییر</th>
-          <th></th>
-        </tr>
-        ${filtered.map((x,i)=>{
-          const cp=customPrices[x.c]||x.n;
-          const diff=cp-x.n;
-          const diffPct=x.n?Math.round(diff/x.n*100):0;
-          const ws=bStock(x.c)||x.s||0;
-          return `<tr>
-            <td>${fa(i+1)}</td>
-            <td dir="ltr" style="text-align:right;font-size:12px"><b>${esc(x.c)}</b></td>
-            <td style="font-size:11px;color:#556">${esc(x.g||'—')}</td>
-            <td class="n">${fm(ws)} متر</td>
-            <td class="n" dir="ltr"><input class="pl_price" data-code="${esc(x.c)}" data-orig="${x.n}" type="number" value="${customPrices[x.c]||x.n}" style="width:120px;padding:4px;border:1px solid #ddd;border-radius:4px"></td>
-            <td class="n" style="font-size:11px;color:#556;direction:rtl" dir="rtl">${fa(cp)} ریال</td>
-            <td class="n" style="font-size:11px;color:${diff>0?'#16a34a':diff<0?'#dc2626':'#999'}">${diff>0?'+':''} ${diff>0?'✓':''}${diff<0?'✗':''}${fa(Math.abs(diffPct))}%</td>
-            <td><button class="btn xs" onclick="boltModal('${esc(x.c)}')">📦</button> <button class="btn xs" onclick="showCodeChart('${esc(x.c)}')">📈</button></td>
-          </tr>`;
-        }).join('')||'<tr><td colspan="8" class="note">موردی نیست.</td></tr>'}
-      </table>
-    </div>
-    <div id="pl_chart_modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:9999;overflow:auto" onclick="this.style.display='none'">
-      <div class="box" style="margin:20px auto;max-width:800px;background:white" onclick="event.stopPropagation()">
-        <h3 id="pl_chart_title"></h3>
-        <div id="pl_chart_container" style="min-height:300px"></div>
-        <button class="btn sec" onclick="$('pl_chart_modal').style.display='none'" style="margin-top:10px">بستن</button>
-      </div>
-    </div>
-    <div style="margin-top:12px;padding:12px;background:#f8fafe;border:1px solid #dfe7f5;border-radius:10px">
-      <div class="note">ویرایش قیمت‌ها و کلیک بر «ذخیره» برای بروزرسانی</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-        <button class="btn" id="pl_save">✓ ذخیره قیمت‌های سفارشی</button>
-        <button class="btn sec" id="pl_cancel">انصراف</button>
-      </div>
-    </div>
-  </div>`;
-  return html;
-}
-
-function showCodeChart(code){
-  const mo=getCodeSalesMonthly(code);
-  const labels=[...Array(12).keys()].map((i,n)=>mo_name[n+1]||'');
-  const values=[...Array(12).keys()].map(i=>mo[i+1]||0);
-  const max=Math.max(...values,1);
-  $('pl_chart_title').textContent=`نمودار فروش کد ${code}`;
-  const chart=`
-    <svg viewBox="0 0 900 350" style="width:100%;height:auto">
-      <style>.chart-bar{fill:#3b82f6;}.chart-label{font-size:12px;font-family:inherit;text-anchor:middle;}.chart-val{font-size:11px;font-family:inherit;text-anchor:middle;fill:#333;}</style>
-      <rect x="50" y="20" width="830" height="280" fill="none" stroke="#ddd" stroke-width="1"/>
-      ${[...Array(12).keys()].map(i=>{
-        const h=Math.max(values[i]/max*250,2);
-        const x=60+i*70;
-        const y=280-h;
-        return `
-          <rect class="chart-bar" x="${x}" y="${y}" width="50" height="${h}" rx="3"/>
-          <text class="chart-val" x="${x+25}" y="${y-5}">${fm(Math.round(values[i]/1e6))}م</text>
-          <text class="chart-label" x="${x+25}" y="315">${mo_name[i+1]?.substring(0,3)||''}</text>
-        `;
-      }).join('')}
-    </svg>
-  `;
-  $('pl_chart_container').innerHTML=chart;
-  $('pl_chart_modal').style.display='block';
-}
-
-function bindPricelist(){
-  $('pl_mode_active').onclick=()=>{S.plm='active';S.plg='all';draw()};
-  $('pl_mode_disc').onclick=()=>{S.plm='discontinued';S.plg='all';draw()};
-  $('pl_q').onchange=()=>{S.plq=$('pl_q').value;draw()};
-  $('pl_g').onchange=()=>{S.plg=$('pl_g').value;draw()};
-  
-  $('pl_save').onclick=()=>{
-    const prices={};
-    document.querySelectorAll('.pl_price').forEach(inp=>{
-      const code=inp.dataset.code;
-      const val=parseInt(inp.value)||0;
-      if(val>0)prices[code]=val;
-    });
-    try{localStorage.setItem('rionPriceList',JSON.stringify(prices));alert('✓ قیمت‌های سفارشی ذخیره شدند')}catch(e){alert('خطا: '+e.message)}
-  };
-  
-  $('pl_cancel').onclick=()=>draw();
-  $('pl_reset').onclick=()=>{if(confirm('آیا مطمئن‌اید؟')){{localStorage.removeItem('rionPriceList');draw()}}};
-  
-  $('pl_exp_xls').onclick=()=>priceListExcel();
-  $('pl_exp_img').onclick=()=>priceListImage();
-  $('pl_exp_pdf').onclick=()=>priceListPdf();
-}
-
-function priceListExcel(){
-  const mode=S.plm||'active';
-  const q=(S.plq||'').trim().toLowerCase();
-  const grp=S.plg||'all';
-  const prices=JSON.parse(localStorage.getItem('rionPriceList')||'{}');
-  
-  let data=[['\u06a9\u062f','\u06af\u0631\u0648\u0647','\u0645\u0648\u062c\u0648\u062f\u06cc (\u0645\u062a\u0631)','\u0642\u06cc\u0645\u062a (\u0631\u06cc\u0627\u0644)','\u0642\u06cc\u0645\u062a \u0633\u0641\u0627\u0631\u0634\u06cc','\u062a\u063a\u06cc\u06cc\u0631 \u062f\u0631\u0635\u062f']];
-  let items=[];
-  
-  if(mode==='active'){
-    if(!ACC||!ACC.code)return alert('داده‌ای وجود ندارد');
-    const albumCodes=Object.keys(ACC.code);
-    items=STK.filter(x=>albumCodes.includes(x.c));
-  }else{
-    items=STK.filter(x=>x.g==='خارج');
-  }
-  
-  items.forEach(x=>{
-    if(q&&!x.c.toLowerCase().includes(q))return;
-    if(grp!=='all'&&x.g!==grp)return;
-    const cp=prices[x.c]||x.n;
-    const diff=x.n?Math.round((cp-x.n)/x.n*100):0;
-    data.push([x.c,x.g||'',x.s,x.n,cp,diff+'%']);
-  });
-  
-  const ws=XLSX.utils.aoa_to_sheet(data);
-  ws['!cols']=[{wch:20},{wch:15},{wch:12},{wch:14},{wch:14},{wch:10}];
-  const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,'\u0644\u06cc\u0633\u062a \u0642\u06cc\u0645\u062a');
-  XLSX.writeFile(wb,'\u0644\u06cc\u0633\u062a-\u0642\u06cc\u0645\u062a-'+new Date().toLocaleDateString('fa-IR')+'.xlsx');
-}
-
-function priceListImage(){
-  alert('⚠ این ویژگی به‌زودی اضافه می‌شود. درحال‌حاضر از صادرات اکسل استفاده کنید.');
-}
-
-function priceListPdf(){
-  alert('⚠ این ویژگی به‌زودی اضافه می‌شود. درحال‌حاضر از صادرات اکسل استفاده کنید.');
-}
 
 const SAVED=(()=>{try{return JSON.parse(localStorage.getItem('rionData')||'null')}catch(e){return null}})();
 (async()=>{const ra=await fetchRemoteAcc();if(ra&&ra.length){ACCR=ra;localStorage.setItem('rionAcc',JSON.stringify(ra))}
