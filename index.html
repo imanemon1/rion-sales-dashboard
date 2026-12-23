@@ -2203,6 +2203,11 @@ function viewYears(){
     <div class="box"><h2>جدول ماهانه (متر)</h2><div class="wrap"><table><tr><th>ماه</th>${L.map(o=>`<th class="n">${yname(o).split(' ')[0]}</th>`).join('')}</tr>
     ${MONTHS.map((m,k)=>`<tr><td>${m}</td>${L.map(o=>`<td class="n">${k<o.upto?fm(o.mo[k]):'<span style="color:#aaa">—</span>'}</td>`).join('')}</tr>`).join('')}
     <tr><td><b>جمع</b></td>${L.map(o=>`<td class="n"><b>${fm(ysum(o.mo,o.upto))}</b></td>`).join('')}</tr></table></div></div>`;
+    const A=L.map(o=>({...o,mo:o.amt.map(v=>v/1e9)})),b1=v=>fa(Math.round(v*10)/10);
+    body+=`<div class="box"><h2>مبلغ ماهانه — همه‌ی سال‌ها (میلیارد ریال)</h2>${yLines(A)}<p class="note">مبلغ‌ها ریالی و بدون تعدیل تورم هستند.</p></div>
+    <div class="box"><h2>جدول ماهانه مبلغ (میلیارد ریال)</h2><div class="wrap"><table><tr><th>ماه</th>${A.map(o=>`<th class="n">${yname(o).split(' ')[0]}</th>`).join('')}</tr>
+    ${MONTHS.map((m,k)=>`<tr><td>${m}</td>${A.map(o=>`<td class="n">${k<o.upto?b1(o.mo[k]):'<span style="color:#aaa">—</span>'}</td>`).join('')}</tr>`).join('')}
+    <tr><td><b>جمع</b></td>${A.map(o=>`<td class="n"><b>${b1(ysum(o.mo,o.upto))}</b></td>`).join('')}</tr></table></div></div>`;
   }else if(sub==='cust'){
     const names=o=>new Set(Object.keys(o.cu).filter(c=>o.cu[c][0]>0)),pv=L.map(o=>names(o));
     body=`<div class="box"><h2>تعداد مشتری و جابه‌جایی</h2><p class="note">مشتری «جدید» یعنی در سال قبل خرید نداشته؛ «از دست رفته» یعنی در سال قبل بوده و امسال نیست. نام‌ها همان نام در فایل حسابداری است.${cur.partial?' برای سال ناتمام، «از دست رفته» ممکن است بعداً کمتر شود.':''}</p>
