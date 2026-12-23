@@ -2086,16 +2086,16 @@ function saveAY(rows){
   try{localStorage.setItem(AYK,JSON.stringify(o))}catch(e){}
 }
 function yrObj(y,rows,maxM){
-  const o={y,n:rows.length,mo:Array(12).fill(0),ret:Array(12).fill(0),cu:{},co:{},gr:{},upto:maxM,partial:maxM<12};
+  const o={y,n:rows.length,mo:Array(12).fill(0),amt:Array(12).fill(0),ret:Array(12).fill(0),cu:{},co:{},gr:{},upto:maxM,partial:maxM<12};
   rows.forEach(([c0,d,k,g,q,a,m])=>{const c=nz(c0);
-    o.mo[m-1]+=q;if(q<0)o.ret[m-1]+=q;
+    o.mo[m-1]+=q;o.amt[m-1]+=+a||0;if(q<0)o.ret[m-1]+=q;
     const u=o.cu[c]||(o.cu[c]=[0,0,new Set()]);u[0]+=q;if(q<0)u[1]+=q;u[2].add(m);
     o.co[k]=(o.co[k]||0)+q;o.gr[g]=(o.gr[g]||0)+q});
   Object.keys(o.cu).forEach(c=>o.cu[c]=[o.cu[c][0],o.cu[c][1],o.cu[c][2].size]);
   return o;
 }
 function yearsList(){
-  const L=Object.keys(YEARS_RAW||{}).map(y=>({y:+y,n:YEARS_RAW[y].n,mo:YEARS_RAW[y].mo,ret:YEARS_RAW[y].ret,cu:YEARS_RAW[y].cu,co:YEARS_RAW[y].co,gr:YEARS_RAW[y].gr,upto:12,partial:false}));
+  const L=Object.keys(YEARS_RAW||{}).map(y=>({y:+y,n:YEARS_RAW[y].n,mo:YEARS_RAW[y].mo,amt:YEARS_RAW[y].amt||Array(12).fill(0),ret:YEARS_RAW[y].ret,cu:YEARS_RAW[y].cu,co:YEARS_RAW[y].co,gr:YEARS_RAW[y].gr,upto:12,partial:false}));
   const put=o=>{const i=L.findIndex(x=>x.y===o.y);if(i>=0)L.splice(i,1);L.push(o)};
   const ay=getAY();
   Object.keys(ay).forEach(y=>{if(ay[y]&&ay[y].rows&&ay[y].rows.length)put(yrObj(+y,ay[y].rows,ay[y].maxM||12))});
@@ -2193,6 +2193,7 @@ function viewYears(){
     ${L.length>1?`<div class="card b" style="grid-column:1/-1"><div class="l">${yname(cur)} تا ${MONTHS[up-1]} نسبت به سال‌های قبل</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px">${L.slice(0,-1).map(o=>{const v=ypct(per(cur),per(o));return `<div style="aspect-ratio:1;border:1px solid #e2e8f0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;background:#fff"><div style="font-size:12px;color:#64748b">همین بازه در ${yname(o).split(' ')[0]}</div><div style="font-weight:bold;font-size:15px;margin:4px 0">${fm(per(o))}</div><div style="font-size:12px">${v==null?'—':ychg(v)}</div></div>`}).join('')}</div></div>`:''}
     ${best?`<div class="card w"><div class="l">بهترین سال کامل</div><div class="v">${yname(best)}</div><div class="s">${fm(tot(best))} متر</div></div>`:''}</div>
     <div class="box"><h2>متراژ فروش هر سال</h2>${yBars(L,L.map(tot))}${note}</div>
+    <div class="box"><h2>مبلغ فروش هر سال (میلیارد ریال)</h2>${yBars(L,L.map(o=>ysum(o.amt,12)/1e9))}<p class="note">مبلغ‌ها ریالی و بدون تعدیل تورم هستند.${cur.partial?` سال ${yname(cur).split(' ')[0]} فقط تا ${MONTHS[up-1]} است.`:''}</p></div>
     <div class="box"><h2>جدول مقایسه</h2><div class="wrap"><table><tr><th>سال</th><th class="n">کل سال (متر)</th><th class="n">تا ${MONTHS[up-1]}</th><th class="n">تغییر در همین بازه</th><th class="n">مشتری</th><th class="n">کد</th><th class="n">ردیف سفارش</th><th class="n">متر به‌ازای هر مشتری</th><th class="n">برگشتی (متر)</th></tr>
     ${L.map((o,i)=>`<tr><td><b>${yname(o)}</b></td><td class="n">${fm(tot(o))}</td><td class="n">${fm(per(o))}</td><td class="n">${i?ychg(ypct(per(o),per(L[i-1]))):'—'}</td><td class="n">${fa(nc(o))}</td><td class="n">${fa(nk(o))}</td><td class="n">${fa(o.n)}</td><td class="n">${fm(nc(o)?tot(o)/nc(o):0)}</td><td class="n">${fm(rt(o))}</td></tr>`).join('')}</table></div></div>`;
   }else if(sub==='fc'){
