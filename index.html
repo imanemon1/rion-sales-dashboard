@@ -2714,7 +2714,7 @@ function trackHtml(O){
       if(k===0)return `${td}${x.ord?fm(x.ord):'—'}</td>`;
       const dt=stD(x,k)?`<div style="font-size:9px;color:#888;margin-top:4px;direction:ltr;font-weight:500">${fy(stD(x,k))}</div>`:'';
       const out=k===4&&trOut(x)>0?`<div style="font-size:9px;color:#64748b;margin-top:4px">خارج‌شده ${fm(trOut(x))}</div>`:'';
-      const waste=k===4?`<button class="tr_fe" data-i="${idx}" style="border:0;background:#fdf0e6;border-radius:6px;font-size:11px;padding:5px 6px;margin-top:4px;width:100%;cursor:pointer;font-weight:600;color:#9a3412">✎ ضایعات${+x.ls>0?' '+fm(+x.ls):''}</button>`:'';
+      const waste=k===4?`<button class="tr_fe" data-i="${idx}" style="display:block;border:1px solid #fdba74;background:#fff7ed;border-radius:6px;font-size:11px;padding:6px 4px;margin-top:5px;width:100%;box-sizing:border-box;cursor:pointer;font-weight:600;color:#9a3412">✎ ضایعات: ${fm(+x.ls||0)}</button>`:'';
       return `${td}<input type="number" min="0" step="0.01" class="tr_sm" data-i="${idx}" data-k="${k}" value="${q>0?q:''}" placeholder="${ok&&!here?'✓':'متر'}" style="width:100%;padding:6px 4px;font-size:14px;font-weight:600;border:1px solid #d1d5db;border-radius:6px;text-align:center;box-sizing:border-box;background:#fafafa">${dt}${out}${waste}</td>`}
     const pend=Math.max(0,(+x.ord||0)-(+x.fm||0)-(+x.ls||0)),waste=+x.ls>0?'<div style="font-size:8px;color:#c0392b">ضایعات '+fm(+x.ls)+'</div>':'';
     const ex5=x.fm&&pend>0?'<div style="font-size:8px;color:#b45309">مانده '+fm(pend)+'</div>':'';
@@ -2755,7 +2755,9 @@ function bindTrack(){
     const a=prompt('مجموع ضایعات این کد چند متر است؟ (سفارش '+(+r.ord||0)+')',r.ls||'0');if(a===null)return;const l=toNum(a);
     if(l>(+r.ord||0)){alert('ضایعات نمی‌تواند بیشتر از سفارش باشد');return}
     trFix(r);let d=l-(+r.ls||0);
-    for(let k=3;k>=1&&d>0;k--){const q=trQ(r,k),c=Math.min(q,d);if(c>0){trSet(r,k,q-c);d-=c}}
+    if(d>0){const free=Math.max(0,(+r.ord||0)-(+r.ls||0)-trOut(r)-[1,2,3,4].reduce((t,k)=>t+trQ(r,k),0));d-=Math.min(free,d);
+      for(let k=3;k>0&&d>0;k=k===1?4:k===4?0:k-1){const q=trQ(r,k),c=Math.min(q,d);if(c>0){trSet(r,k,q-c);d-=c;if(k===4)r.lf=(+r.lf||0)+c}}}
+    else if(d<0&&+r.lf>0){const b=Math.min(-d,+r.lf);trSet(r,4,trQ(r,4)+b);r.lf-=b}
     if(l>0)r.ls=l;else delete r.ls;trSync(r);ordSave();draw()});
   document.querySelectorAll('.tr_dte').forEach(i=>i.onchange=()=>{const r=O.tr[+i.dataset.i],v=i.value.trim();if(!/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(v)){alert('تاریخ را به صورت yyyy/mm/dd (شمسی) وارد کنید');draw();return}r.dt=v;ordSave();draw()});
   document.querySelectorAll('.tr_del').forEach(b=>b.onclick=()=>{const r=O.tr[+b.dataset.i];if(!confirm('حذف '+r.c+'؟'))return;O.tr.splice(+b.dataset.i,1);ordSave();draw()});
