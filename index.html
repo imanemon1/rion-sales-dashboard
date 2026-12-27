@@ -2245,12 +2245,15 @@ function pareto(items,what,label,row){
   let c=0,n=0;while(n<N&&c<T*0.8-1e-9)c+=l[n++].v;
   const k=Math.max(1,Math.round(N*0.2)),top=l.slice(0,k).reduce((a,x)=>a+x.v,0)/T*100,need=n/N*100;
   const verdict=top>=70?'تقریباً از قانون ۸۰/۲۰ پیروی می‌کند.':top>=50?'تمرکز دارد، ولی ضعیف‌تر از ۸۰/۲۰ است.':'از قانون ۸۰/۲۰ پیروی نمی‌کند؛ فروش پخش است.';
-  let cum=0;const rows=l.slice(0,n).map((x,i)=>{cum+=x.v;return row(x,i,`<td class="n">${fm(x.v)}</td><td class="n">${pc(x.v/T*100)}</td><td class="n">${pc(cum/T*100)}</td>`)}).join('');
+  // هر کارت فهرست خودش را باز و بسته می‌کند
+  const table=m=>{let cum=0;return `<div class="wrap"><table><tr><th>#</th><th>${label}</th><th class="n">متر</th><th class="n">سهم</th><th class="n">جمع تجمعی</th></tr>${l.slice(0,m).map((x,i)=>{cum+=x.v;return row(x,i,`<td class="n">${fm(x.v)}</td><td class="n">${pc(x.v/T*100)}</td><td class="n">${pc(cum/T*100)}</td>`)}).join('')}</table></div>`};
+  const tog=id=>`style="cursor:pointer" onclick="this.closest('.box').querySelectorAll('[data-pl]').forEach(e=>e.hidden=e.dataset.pl==='${id}'?!e.hidden:true)"`;
   return `<div class="box"><h2>قانون ۸۰/۲۰ — ${what}</h2>
-  <div class="cards"><div class="card g"><div class="l">۸۰٪ فروش را می‌سازند</div><div class="v">${fa(n)} ${label}</div><div class="s">${pc(need)} از ${fa(N)} ${label}</div></div>
-  <div class="card"><div class="l">سهم ۲۰٪ برتر (${fa(k)} ${label})</div><div class="v">${pc(top)}</div><div class="s">از کل فروش</div></div></div>
-  <p class="note"><b>نتیجه: ${verdict}</b></p>
-  <details><summary style="cursor:pointer;font-weight:700;padding:6px 0">فهرست ${fa(n)} ${label} اصلی</summary><div class="wrap"><table><tr><th>#</th><th>${label}</th><th class="n">متر</th><th class="n">سهم</th><th class="n">جمع تجمعی</th></tr>${rows}</table></div></details></div>`;
+  <div class="cards"><div class="card g" ${tog('a')}><div class="l">۸۰٪ فروش را می‌سازند</div><div class="v">${fa(n)} ${label}</div><div class="s">${pc(need)} از ${fa(N)} ${label} · برای دیدن فهرست بزنید ▾</div></div>
+  <div class="card" ${tog('t')}><div class="l">سهم ۲۰٪ برتر (${fa(k)} ${label})</div><div class="v">${pc(top)}</div><div class="s">از کل فروش · برای دیدن فهرست بزنید ▾</div></div></div>
+  <div data-pl="a" hidden><h3>${fa(n)} ${label} که ۸۰٪ فروش را می‌سازند</h3>${table(n)}</div>
+  <div data-pl="t" hidden><h3>۲۰٪ برتر: ${fa(k)} ${label}</h3>${table(k)}</div>
+  <p class="note"><b>نتیجه: ${verdict}</b></p></div>`;
 }
 function viewCodes(){
   if(!ACC)return `<div class="box"><h2>کدها</h2><p class="note">برای دیدن آمار کدها، از ⚙ تنظیمات «اکسل حسابداری» را بارگذاری کنید.</p></div>`;
