@@ -2238,7 +2238,7 @@ function viewYears(){
   return seg+body;
 }
 // قانون ۸۰/۲۰ (پارتو)
-function pareto(items,what,label,row){
+function pareto(items,what,label,row,ex={head:'',card:()=>''}){
   const l=items.filter(x=>x.v>0).sort((a,b)=>b.v-a.v),N=l.length,T=l.reduce((a,x)=>a+x.v,0);
   if(!N)return '<div class="box"><p class="note">داده‌ای برای تحلیل ۸۰/۲۰ نیست.</p></div>';
   const pc=v=>fa(Math.round(v*10)/10)+'٪';
@@ -2249,8 +2249,8 @@ function pareto(items,what,label,row){
   const sum=(f,t)=>l.slice(f,t).reduce((q,x)=>q+x.v,0);
   const bar=(t,v,col)=>`<div style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="width:110px;font-size:12px">${t}</span><div style="flex:1;height:14px;background:#e8edf6;border-radius:7px;overflow:hidden"><div style="width:${v}%;height:100%;background:${col}"></div></div><b style="width:52px;font-size:13px">${pc(v)}</b></div>`;
   const tog=g=>`onclick="const x=this.closest('.box');x.querySelectorAll('[data-pl]').forEach(e=>e.hidden=e.dataset.pl==='${g}'?!e.hidden:true)"`;
-  const cards=G.map(([g,col,title,hint,f,t])=>`<div class="card" ${tog(g)} style="cursor:pointer;border-top:4px solid ${col}"><div class="l"><b style="color:${col}">گروه ${g}</b> · ${title}</div><div class="v">${fa(t-f)} ${label}</div><div class="s">${pc((t-f)/N*100)} از ${label}‌ها ← ${pc(sum(f,t)/T*100)} فروش<br>${fm(sum(f,t))} متر · ${hint}<br><b>نمایش فهرست ▾</b></div></div>`).join('');
-  const lists=G.map(([g,col,title,hint,f,t])=>`<div data-pl="${g}" hidden><h3>گروه ${g}: ${fa(t-f)} ${label}</h3><div class="wrap"><table><tr><th>رتبه</th><th>${label}</th><th class="n">متر</th><th class="n">سهم</th><th class="n">جمع تجمعی</th></tr>${l.slice(f,t).map((x,i)=>row(x,f+i,`<td class="n">${fm(x.v)}</td><td class="n">${pc(x.v/T*100)}</td><td class="n">${pc(x.cum)}</td>`)).join('')}</table></div></div>`).join('');
+  const cards=G.map(([g,col,title,hint,f,t])=>`<div class="card" ${tog(g)} style="cursor:pointer;border-top:4px solid ${col}"><div class="l"><b style="color:${col}">گروه ${g}</b> · ${title}</div><div class="v">${fa(t-f)} ${label}</div><div class="s">${pc((t-f)/N*100)} از ${label}‌ها ← ${pc(sum(f,t)/T*100)} فروش<br>${fm(sum(f,t))} متر · ${hint}${ex.card(l.slice(f,t))}<br><b>نمایش فهرست ▾</b></div></div>`).join('');
+  const lists=G.map(([g,col,title,hint,f,t])=>`<div data-pl="${g}" hidden><h3>گروه ${g}: ${fa(t-f)} ${label}</h3><div class="wrap"><table><tr><th>رتبه</th><th>${label}</th>${ex.head}<th class="n">متر</th><th class="n">سهم</th><th class="n">جمع تجمعی</th></tr>${l.slice(f,t).map((x,i)=>row(x,f+i,`<td class="n">${fm(x.v)}</td><td class="n">${pc(x.v/T*100)}</td><td class="n">${pc(x.cum)}</td>`)).join('')}</table></div></div>`).join('');
   return `<div class="box"><h2>قانون ۸۰/۲۰ — ${what}</h2>
   <p style="font-size:15px;margin:4px 0 10px"><b>۲۰٪ برتر (${fa(k)} ${label} از ${fa(N)}) ${pc(top)} فروش را دارند.</b></p>
   ${bar('قانون کلاسیک',80,'#cbd5e1')}${bar('فروش شما',top,'#1f6fea')}
@@ -2270,7 +2270,13 @@ function viewCodes(){
     const q=(S.kq||'').trim().toLowerCase();
     body=`<div class="box"><h2>همه کدها</h2><p class="note">هر کد = طرح و رنگ. مثلاً <b>P-1407/D-1219F</b> یعنی طرح ۱۴۰۷ رنگ ۱۲۱۹، و <b>2708-2254/201</b> یعنی طرح ۲۷۰۸ رنگ ۲۰۱. بخشی از کد، طرح یا رنگ را جست‌وجو کن. روی هر کد بزن تا مغازه‌ها، متراژ و تاریخ سفارش‌ها را ببینی.</p><input id="kq" placeholder="جستجو: 1407 یا 1219 یا 2708..." value="${esc(S.kq||'')}" dir="ltr" style="width:100%;margin:6px 0"><div id="kt"></div></div>`;
   }else if(sub==='new')body=`<div class="box"><h2>کدهای بوک جدید — چطور می‌فروشند</h2><p class="note">گروه فروش RION. روی هر کد بزن تا لیست مشتری‌هایش باز شود.</p>${codeTable(act,all.reduce((x,o)=>x+o.q,0),mx)}</div>`;
-  else if(sub==='p80')body=pareto(all.map(o=>({code:o.code,v:o.q})),'کدها','کد',(x,i,t)=>`<tr class="clk" data-code="${esc(x.code)}"><td>${fa(i+1)}</td><td dir="ltr" style="text-align:right">${esc(x.code)}</td>${t}</tr>`);
+  else if(sub==='p80'){
+    const tag=act=>`<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;${act?'background:#1f6fea;color:#fff':'background:#fde7c7;color:#9a3412'}">${act?'بوک جدید':'خارج‌شده'}</span>`;
+    body=pareto(all.map(o=>({o,code:o.code,v:o.q})),'کدها','کد',
+      (x,i,t)=>`<tr class="clk" data-code="${esc(x.code)}" style="${x.o.act?'background:#eef5ff':''}"><td>${fa(i+1)}</td><td dir="ltr" style="text-align:right">${esc(x.code)}</td><td>${grpTag(x.o.g)}</td><td>${tag(x.o.act)}</td>${t}</tr>`,
+      {head:'<th>گروه فروش</th><th>وضعیت بوک</th>',card:list=>{const n=list.filter(x=>x.o.act).length,g={};list.forEach(x=>{const t=grpTag(x.o.g);g[t]=(g[t]||0)+1});
+        return `<br>${tag(true)} ${fa(n)} کد &nbsp; ${tag(false)} ${fa(list.length-n)} کد<br>${Object.entries(g).map(([t,c])=>t+' '+fa(c)).join(' &nbsp; ')}`}});
+  }
   else if(sub==='fac')body=facHTML(all,mx);
   else if(sub==='out')body=`<div class="box"><h2>کدهای خارج‌شده</h2><p class="note">کدهایی که گروه فروششان RION نیست (خارج، امید جیناک، هنگل و ...). فروش آن‌ها از موجودی باقی‌مانده است.</p>${codeTable(out,all.reduce((x,o)=>x+o.q,0),mx)}</div>`;
   else{
