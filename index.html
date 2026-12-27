@@ -1223,6 +1223,38 @@ function fuBought(s,r){if(!r.start||!r.sj)return 0;const[jy,jm]=r.sj;if(jy>DY)re
 function fuState(s,r){if(r.st==='closed')return 'closed';if(!r.start)return 'open';return fuBought(s,r)>0?'win':'prog'}
 const FUS={open:['پیگیری نشده','#6b7280'],prog:['در حال پیگیری','#2563eb'],win:['خرید کرد — منتظر تأیید','#16a34a'],closed:['بسته شد','#374151']};
 function fuStart(s,r){if(r.start)return;r.start=fuToday();const[jy,jm]=jNow();r.sj=[jy,jm];r.sv=jy===DY?(s.m[jm]||0):0}
+// تاریخچهٔ تماس، اولویت و داشبورد پیگیری
+const fuDays=d=>Math.round((Date.parse(fuToday())-Date.parse(d))/864e5);
+const fuN=r=>Math.max(r.cnt||0,(r.log||[]).length);
+const fuLast=r=>(r.log&&r.log.length?r.log[r.log.length-1].t:r.doneAt||r.start)||'';
+const fuAgain=(s,r)=>fuState(s,r)==='prog'&&fuLast(r)&&fuDays(fuLast(r))>=14&&!(r.next>fuToday());
+const fuScore=s=>(+s.total||0)*({g1:1,g2:.7,g3:.4,never:.2}[s.status]||.3);
+const FU_CH={call:'📞 تماس',wa:'💬 واتساپ',visit:'🚶 ویزیت'};
+const fuBar=(t,v,max,c)=>`<div style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px"><span style="width:105px">${t}</span><div style="flex:1;height:12px;background:#e8edf6;border-radius:6px;overflow:hidden"><div style="width:${max?Math.min(100,v/max*100):0}%;height:100%;background:${c}"></div></div><b style="min-width:30px">${fa(v)}</b></div>`;
+function fuDash(SH,inact,rec,revived){
+  const all=SH.map(s=>({s,r:rec(s)})),open=all.filter(x=>inact.includes(x.s)&&x.r.st!=='closed');
+  const logs=all.flatMap(x=>[...(x.r.log||[]),...(x.r.hist||[]).flatMap(h=>h.log||[])]);
+  const touched=open.filter(x=>x.r.start).length,again=all.filter(x=>fuN(x.r)>1).length;
+  const won=all.filter(x=>fuState(x.s,x.r)==='win').length+revived.length,started=all.filter(x=>x.r.start&&fuState(x.s,x.r)==='prog').length+won;
+  const meters=revived.reduce((a,x)=>a+(x.h.amt||0),0)+all.reduce((a,x)=>a+(fuState(x.s,x.r)==='win'?fuBought(x.s,x.r):0),0);
+  const sat=Date.parse(fuToday())-((new Date().getDay()+1)%7)*864e5;
+  const weeks=Array.from({length:8},(_,i)=>{const a=sat-(7-i)*7*864e5;return logs.filter(l=>{const t=Date.parse(l.t);return t>=a&&t<a+7*864e5}).length});
+  const goal=+localStorage.getItem('rionFUGoal')||25,wk=weeks[7],mx=Math.max(goal,...weeks);
+  const why={};open.forEach(x=>{if(x.r.reason)why[x.r.reason]=(why[x.r.reason]||0)+1});
+  const kpi=(l,v,n)=>`<div class="card"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${n}</div></div>`;
+  const grid=h=>`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0">${h}</div>`;
+  const top=open.filter(x=>fuState(x.s,x.r)!=='win'&&!(x.r.next>fuToday())&&(!x.r.start||fuAgain(x.s,x.r))).sort((a,b)=>fuScore(b.s)-fuScore(a.s)).slice(0,5);
+  return grid(kpi('پوشش پیگیری',fa(open.length?Math.round(touched/open.length*100):0)+'٪',fa(touched)+' از '+fa(open.length)+' راکد')
+    +kpi('نرخ احیا',fa(started?Math.round(won/started*100):0)+'٪',fa(won)+' خرید از '+fa(started)+' پیگیری')
+    +kpi('متراژ برگشته',fm(Math.round(meters*10)/10),'متر، حاصل پیگیری')
+    +kpi('متراژ در خطر',fm(Math.round(open.reduce((a,x)=>a+(+x.s.total||0),0))),'خرید امسالِ راکدها'))
+  +`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px">
+  <div class="box"><h3>🎯 هدف این هفته: ${fa(wk)} از ${fa(goal)} تماس</h3>${fuBar('پیشرفت',wk,goal,'#16a34a')}<button class="btn sec" data-goal="1">تغییر هدف</button>
+   <div style="display:flex;align-items:flex-end;gap:5px;height:90px;margin-top:10px;direction:ltr">${weeks.map((v,i)=>`<div style="flex:1;text-align:center;font-size:10px">${fa(v)}<div style="height:${v/mx*60+2}px;background:${i===7?'#1f6fea':'#cbd5e1'};border-radius:4px 4px 0 0"></div></div>`).join('')}</div><p class="note">تماس‌های ۸ هفتهٔ اخیر (راست = این هفته)</p></div>
+  <div class="box"><h3>قیف احیای مشتری</h3>${[['راکد',open.length,'#dc2626'],['تماس گرفته',touched,'#2563eb'],['تماس مجدد',again,'#7c3aed'],['خرید کرد',won,'#16a34a']].map(([t,v,c])=>fuBar(t,v,open.length,c)).join('')}
+   <h3>چرا نمی‌خرند؟</h3>${Object.entries(why).sort((a,b)=>b[1]-a[1]).map(([t,v])=>fuBar(t,v,touched,'#d97706')).join('')||'<p class="note">ستون «دلیل» را پر کنید تا اینجا نمایش داده شود.</p>'}</div>
+  <div class="box"><h3>⭐ ۵ اولویت امروز</h3>${top.map((x,i)=>{const ph=fuPh(x.r.phone);return `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #e8edf6"><span>${fa(i+1)}. ${shopA(x.s)}<br><small>${fm(x.s.total)} متر · ${x.r.start?'تماس مجدد':'تماس اول'}</small></span>${ph.length>=10?`<a class="btn" href="tel:+98${ph}">تماس</a>`:'<small>بدون شماره</small>'}</div>`}).join('')||'<p class="note">کار عقب‌افتاده‌ای نیست ✔</p>'}</div></div>`;
+}
 function viewFU(){
   const today=fuToday(),F=getFU(),g=S.fg||'all',fs=S.fs||'act';
   const names={g3:'۳ ماه یا بیشتر',g2:'۲ ماه',g1:'۱ ماه',never:'هرگز خرید نکرده'};
@@ -1239,6 +1271,7 @@ function viewFU(){
   const card=(l,v,c,k)=>`<div class="card" data-fs="${k}" style="cursor:pointer;border-top:3px solid ${c};${fs===k?'outline:2px solid '+c:''}"><div class="l">${l}</div><div class="v">${v}</div></div>`;
   let h=`<p class="note">مبنا: ماه <b>${MONTHS[S.cur-1]}</b>. با ثبت دلیل، یادداشت، تاریخ یا تیک، وضعیت خودکار «در حال پیگیری» می‌شود. اگر بعد از شروع پیگیری خریدی ثبت شود، سبز می‌شود تا تأیید کنید. <b id="fu_msg">${esc(FUMSG)}</b></p>
   <div class="grid">${card('راکد / بی‌خرید (فعال در لیست)',fa(act.length),'#dc2626','act')}${card('خرید کرد — منتظر تأیید',fa(wins.length),'#16a34a','win')}${card('احیا شده این ماه / کل',fa(thisM.length)+' / '+fa(revived.length),'#0d9488','rev')}${card('بسته شده',fa(closed.length),'#374151','closed')}</div>`;
+  if(fs==='act')h+=fuDash(SH,inact,rec,revived);
   if(wins.length)h+=`<div class="box" style="border:2px solid #16a34a;background:#f0fdf4"><h3 style="color:#16a34a">✔ بعد از پیگیری خرید کردند — تأیید کنید تا از لیست خارج شوند</h3><div class="wrap"><table><tr><th>مغازه</th><th>شروع پیگیری</th><th class="n">خرید بعد از پیگیری</th><th>یادداشت</th><th></th></tr>
    ${wins.sort((x,y)=>fuBought(y,rec(y))-fuBought(x,rec(x))).map(s=>{const r=rec(s);return `<tr data-k="${esc(fuKey(s))}" style="background:#dcfce7">${shopCell(s)}<td>${jStr(r.start)}</td><td class="n"><b>${fa(+fuBought(s,r).toFixed(1))}</b></td><td><small>${esc(r.note||'')}</small></td><td><button class="btn" data-fa="ok">✔ تأیید احیا</button></td></tr>`}).join('')}</table></div></div>`;
   if(fs==='rev')return h+`<div class="box"><h3>احیا شده‌ها</h3><div class="wrap"><table><tr><th>مغازه</th><th>شروع پیگیری</th><th>تأیید احیا</th><th class="n">خرید</th><th>دلیل</th><th>یادداشت</th></tr>${revived.map(({s,h})=>`<tr>${shopCell(s)}<td>${jStr(h.start)}</td><td>${jStr(h.back)}</td><td class="n">${fa(+(h.amt||0).toFixed(1))}</td><td>${esc(h.reason||'')}</td><td><small>${esc(h.note||'')}</small></td></tr>`).join('')||'<tr><td>هنوز موردی نیست</td></tr>'}</table></div></div>`;
@@ -1247,18 +1280,19 @@ function viewFU(){
   const mAll=SH.filter(s=>s.yus&&(names[s.status]||st(s)==='prog')&&st(s)!=='closed'&&st(s)!=='win');
   const pAll=SH.filter(s=>st(s)==='prog');
   let a=fs==='due'?act.filter(isDue):act;
-  a=g==='m'?(fs==='due'?mAll.filter(isDue):mAll.filter(s=>true)):g==='prog'?pAll:a.filter(s=>g==='all'||(['open','prog'].includes(g)?st(s)===g:s.status===g));
+  a=g==='again'?act.filter(s=>fuAgain(s,rec(s))):g==='m'?(fs==='due'?mAll.filter(isDue):mAll.filter(s=>true)):g==='prog'?pAll:a.filter(s=>g==='all'||(['open','prog'].includes(g)?st(s)===g:s.status===g));
   const ord={g3:0,g2:1,g1:2,never:3};
-  a.sort((x,y)=>(isDue(y)-isDue(x))||((ord[x.status]??4)-(ord[y.status]??4))||y.total-x.total);
+  a.sort((x,y)=>(isDue(y)-isDue(x))||(fuAgain(y,rec(y))-fuAgain(x,rec(x)))||fuScore(y)-fuScore(x));
   const cnt=f=>act.filter(f).length;
   const chip=(k,l,n)=>`<button class="btn ${g===k?'':'sec'}" data-fg="${k}">${l} (${fa(n)})</button>`;
-  return h+`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${chip('all','همه',act.length)}${chip('open','پیگیری نشده',cnt(s=>st(s)==='open'))}${chip('prog','در حال پیگیری',pAll.length)} | ${chip('g1','۱ ماه',cnt(s=>s.status==='g1'))}${chip('g2','۲ ماه',cnt(s=>s.status==='g2'))}${chip('g3','۳+ ماه',cnt(s=>s.status==='g3'))}${chip('never','بدون خرید',cnt(s=>s.status==='never'))}${chip('m','میثم',mAll.length)}</div>
-  <div class="box"><div class="wrap"><table><tr><th>مغازه</th><th>گروه</th><th>آلبوم</th><th class="n">جمع سال</th><th>شماره</th><th>وضعیت</th><th>دلیل</th><th>یادداشت</th><th>انجام شد</th><th></th></tr>
+  return h+`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${chip('all','همه',act.length)}${chip('open','پیگیری نشده',cnt(s=>st(s)==='open'))}${chip('prog','در حال پیگیری',pAll.length)} | ${chip('g1','۱ ماه',cnt(s=>s.status==='g1'))}${chip('g2','۲ ماه',cnt(s=>s.status==='g2'))}${chip('g3','۳+ ماه',cnt(s=>s.status==='g3'))}${chip('never','بدون خرید',cnt(s=>s.status==='never'))}${chip('again','🔁 تماس مجدد',cnt(s=>fuAgain(s,rec(s))))}${chip('m','میثم',mAll.length)}</div>
+  <div class="box"><div class="wrap"><table><tr><th>مغازه</th><th>گروه</th><th>آلبوم</th><th class="n">جمع سال</th><th>شماره</th><th>وضعیت</th><th>ثبت تماس</th><th>دلیل</th><th>یادداشت</th><th>انجام شد</th><th></th></tr>
   ${a.map(s=>{const k=fuKey(s),r=rec(s),ph=fuPh(r.phone),od=isDue(s),S_=FUS[st(s)];
    const wa=ph.length>=10?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/98${ph}?text=${encodeURIComponent((FU_TPL[s.status]||'').replace('{name}',s.name))}">واتساپ</a> <a class="btn sec" href="tel:+98${ph}">تماس</a>`:'';
    return `<tr data-k="${esc(k)}" ${od?'style="background:#fff4e0"':(st(s)==='prog'?'style="background:#e0f2fe"':'')}>${shopCell(s)}<td><small>${names[s.status]||'فعال'}</small></td><td>${ytag(s.year)} <small>${esc(s.book||'')}</small></td><td class="n">${fa(s.total)}</td>
-   <td><input class="fu_i" data-f="phone" value="${esc(r.phone||'')}" placeholder="09…" style="width:110px;direction:ltr"> ${wa}</td>
+   <td><input class="fu_i" data-f="phone" value="${esc(r.phone||'')}" placeholder="09…" style="width:145px;direction:ltr"> ${wa}</td>
    <td><span class="st" style="background:${S_[1]}">${S_[0]}</span>${sDays(s)}${r.start?`<br><small>از ${jStr(r.start)}${r.cnt?' • '+fa(r.cnt)+' بار':''}</small>`:''}</td>
+   <td style="white-space:nowrap">${Object.entries(FU_CH).map(([c,t])=>`<button class="btn sec" data-fa="log" data-ch="${c}" title="${t}" style="padding:6px 8px">${t.split(' ')[0]}</button>`).join(' ')}<br><small>${fuN(r)?`<b>${fa(fuN(r))} بار</b> · آخرین: ${fa(fuDays(fuLast(r)))} روز پیش`:'هنوز تماسی نیست'}</small>${fuAgain(s,r)?'<br><span class="st" style="background:#7c3aed">دوباره تماس بگیرید</span>':''}${(r.log||[]).length?`<details><summary>تاریخچه</summary><small>${r.log.slice().reverse().map(l=>jStr(l.t)+' — '+FU_CH[l.ch]).join('<br>')}</small></details>`:''}</td>
    <td><select class="fu_i" data-f="reason">${FU_RS.map(v=>`<option ${r.reason===v?'selected':''}>${v}</option>`).join('')}</select></td>
    <td><input class="fu_i" data-f="note" value="${esc(r.note||'')}" style="min-width:150px"></td>
    <td><input type="checkbox" class="fu_c" ${r.done?'checked':''}></td>
@@ -1269,15 +1303,17 @@ function bindFU(){
   const stamp=r=>{r.ts=new Date().toISOString();delete r.st_old};
   app.oninput=e=>{const i=e.target.closest('.fu_i');if(!i||!['note','phone'].includes(i.dataset.f))return;const[r]=R(i);r[i.dataset.f]=i.value;stamp(r);clearTimeout(bindFU.t);bindFU.t=setTimeout(fuSave,900)};
   app.onchange=e=>{const el=e.target;
-    if(el.classList.contains('fu_c')){const[r,s]=R(el);r.done=el.checked;if(el.checked){fuStart(s,r);r.doneAt=fuToday();r.cnt=(r.cnt||0)+1}stamp(r);fuSave();draw();return}
+    if(el.classList.contains('fu_c')){const[r,s]=R(el);r.done=el.checked;if(el.checked){fuStart(s,r);r.doneAt=fuToday();r.cnt=fuN(r)+1;(r.log=r.log||[]).push({t:fuToday(),ch:'call'})}stamp(r);fuSave();draw();return}
     if(el.classList.contains('fu_j')){const sp=el.closest('.fu_d'),v=q=>+sp.querySelector(`[data-p=${q}]`).value,[r,s]=R(el);
       if(v('d')&&v('m')){const[a,b,c]=j2g(v('y'),v('m'),v('d'));r.next=`${a}-${String(b).padStart(2,'0')}-${String(c).padStart(2,'0')}`;r.done=false;fuStart(s,r)}else r.next='';stamp(r);fuSave();draw();return}
     if(el.classList.contains('fu_i')){const[r,s]=R(el);r[el.dataset.f]=el.value;if(el.dataset.f!=='phone'&&el.value)fuStart(s,r);stamp(r);fuSave();draw()}};
   app.onclick=e=>{const b=e.target.closest('[data-fg]');if(b){S.fg=b.dataset.fg;S.fs='act';draw();return}
     const c=e.target.closest('[data-fs]');if(c){S.fs=S.fs===c.dataset.fs?'act':c.dataset.fs;draw();return}
+    if(e.target.closest('[data-goal]')){const v=parseInt(prompt('هدف تماس در هفته:',localStorage.getItem('rionFUGoal')||25),10);if(v>0){localStorage.setItem('rionFUGoal',v);draw()}return}
     const x=e.target.closest('[data-fa]');if(!x)return;const[r,s]=R(x),act=x.dataset.fa;
-    if(act==='ok'){(r.hist=r.hist||[]).push({start:r.start,back:fuToday(),amt:fuBought(s,r),reason:r.reason||'',note:r.note||'',cnt:r.cnt||0});
-      ['start','sj','sv','note','reason','next','done','doneAt','cnt','st'].forEach(f=>delete r[f])}
+    if(act==='log'){fuStart(s,r);const n=fuN(r)+1;(r.log=r.log||[]).push({t:fuToday(),ch:x.dataset.ch});r.cnt=n;r.next='';r.done=false}
+    else if(act==='ok'){(r.hist=r.hist||[]).push({start:r.start,back:fuToday(),amt:fuBought(s,r),reason:r.reason||'',note:r.note||'',cnt:r.cnt||0,log:r.log||[]});
+      ['start','sj','sv','note','reason','next','done','doneAt','cnt','st','log'].forEach(f=>delete r[f])}
     else if(act==='close'){if(!confirm('این مغازه بسته شود و از لیست پیگیری خارج شود؟'))return;r.st='closed'}
     else if(act==='reopen')delete r.st;
     stamp(r);fuSave();draw()};
