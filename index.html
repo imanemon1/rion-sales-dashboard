@@ -96,7 +96,7 @@ tr:hover td{background:#f7f9ff}
 .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:#eef1fb;color:#33416b}
 .tag.old{background:#fee2e2;color:#991b1b}.tag.mid{background:#fef3c7;color:#92400e}.tag.new{background:#dcfce7;color:#166534}.tag.gray{background:#eceef3;color:#555}
 .st{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;color:#fff}
-.st.ok{background:var(--ok)}.st.g1{background:var(--warn)}.st.g2{background:#ea580c}.st.g3{background:var(--bad)}.st.never{background:#6b7280}
+.st.ok{background:var(--ok);color:#fff}.st.g1{background:var(--warn)}.st.g2{background:#ea580c}.st.g3{background:var(--bad)}.st.never{background:#6b7280}
 .months{display:flex;align-items:flex-end;gap:6px;height:170px;border-bottom:1px solid #ccd;position:relative;padding-top:14px}
 .mc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
 .mc b{width:70%;background:var(--pri);border-radius:4px 4px 0 0}.mc.f b{background:#cbd5e1}.mc.cur b{background:var(--ok)}
@@ -1072,7 +1072,7 @@ function viewOver(){
    ${drillTap('repS','فروش نماینده‌ها',fa(repM),fa(repM/tot*100)+'٪ از فروش کل • '+fa(D.reps.length)+' نماینده','b')}
   </div>
   ${drillPanel('sh')}
-  ${(()=>{const v=vit5(),p=v.all.length?v.vit.length/v.all.length*100:0;const cities=Object.entries(v.byC).sort((a,b)=>b[1]-a[1]);return `<div class="box"><div class="pb-head"><h2>ویترین آلبوم ۱۴۰۵</h2><b>${fa(v.vit.length)} ویترین از ${fa(v.all.length)} مغازه</b></div><div class="bar big"><i style="width:${p}%"></i></div>${cities.length?`<div class="sub">پراکندگی شهرها</div><div class="wrap"><table>${cities.map(([c,n])=>`<tr><td>${esc(c)}</td><td class="n"><b>${fa(n)}</b></td></tr>`).join('')}</table></div>`:''}</div>`})()}
+  ${(()=>{const v=vit5(),p=v.all.length?v.vit.length/v.all.length*100:0;const cities=Object.entries(v.byC).sort((a,b)=>b[1]-a[1]);return `<div class="box"><div class="pb-head"><h2>ویترین آلبوم ۱۴۰۵</h2><b>${fa(v.vit.length)} ویترین از ${fa(v.all.length)} مغازه</b></div><div class="bar big"><i style="width:${p}%"></i></div>${cities.length?`<div class="sub">پراکندگی شهرها</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${cities.map(([c,n])=>`<span style="background:#eef2fa;border-radius:14px;padding:3px 10px;font-size:12px;white-space:nowrap">${esc(c)} <b>${fa(n)}</b></span>`).join('')}</div>`:''}</div>`})()}
   <div class="box"><h2>فروش ماهانه</h2><p class="note">ستون سبز ماه جاری است. خط قرمز هدف ماهانه (${fa(mT)} متر) است.</p>
    <div class="months"><div class="tline" style="bottom:${mT/maxM*100}%"><em>هدف ${fa(mT)}</em></div>
    ${o.mon.slice(1).map((v,i)=>`<div class="mc ${i+1>c?'f':''} ${i+1===c?'cur':''}"><span>${v?fa(v):''}</span><b style="height:${v/maxM*100}%"></b></div>`).join('')}</div>
