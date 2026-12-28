@@ -1292,7 +1292,7 @@ function viewFU(){
    return `<tr data-k="${esc(k)}" ${od?'style="background:#fff4e0"':(st(s)==='prog'?'style="background:#e0f2fe"':'')}>${shopCell(s)}<td><small>${names[s.status]||'فعال'}</small></td><td>${ytag(s.year)} <small>${esc(s.book||'')}</small></td><td class="n">${fa(s.total)}</td>
    <td><input class="fu_i" data-f="phone" value="${esc(r.phone||'')}" placeholder="09…" style="width:145px;direction:ltr"> ${wa}</td>
    <td><span class="st" style="background:${S_[1]}">${S_[0]}</span>${sDays(s)}${r.start?`<br><small>از ${jStr(r.start)}${r.cnt?' • '+fa(r.cnt)+' بار':''}</small>`:''}</td>
-   <td style="white-space:nowrap">${Object.entries(FU_CH).map(([c,t])=>`<button class="btn sec" data-fa="log" data-ch="${c}" title="${t}" style="padding:6px 8px">${t.split(' ')[0]}</button>`).join(' ')}<br><small>${fuN(r)?`<b>${fa(fuN(r))} بار</b> · آخرین: ${fa(fuDays(fuLast(r)))} روز پیش`:'هنوز تماسی نیست'}</small>${fuAgain(s,r)?'<br><span class="st" style="background:#7c3aed">دوباره تماس بگیرید</span>':''}${(r.log||[]).length?`<details><summary>تاریخچه</summary><small>${r.log.slice().reverse().map(l=>jStr(l.t)+' — '+FU_CH[l.ch]).join('<br>')}</small></details>`:''}</td>
+   <td style="white-space:nowrap">${Object.entries(FU_CH).map(([c,t])=>`<button class="btn sec" data-fa="log" data-ch="${c}" title="${t}" style="padding:6px 8px">${t.split(' ')[0]}</button>`).join(' ')}<br><small>${fuN(r)?`<b>${fa(fuN(r))} بار</b> · آخرین: ${fa(fuDays(fuLast(r)))} روز پیش`:'هنوز تماسی نیست'}</small>${fuAgain(s,r)?'<br><span class="st" style="background:#7c3aed">دوباره تماس بگیرید</span>':''}${fuN(r)?`<br><button class="btn sec" data-fa="undo" style="padding:4px 8px;font-size:11px;color:#b91c1c">↩ حذف آخرین تماس</button>`:''}${(r.log||[]).length?`<details><summary>تاریخچه</summary><small>${r.log.slice().reverse().map(l=>jStr(l.t)+' — '+FU_CH[l.ch]).join('<br>')}</small></details>`:''}</td>
    <td><select class="fu_i" data-f="reason">${FU_RS.map(v=>`<option ${r.reason===v?'selected':''}>${v}</option>`).join('')}</select></td>
    <td><input class="fu_i" data-f="note" value="${esc(r.note||'')}" style="min-width:150px"></td>
    <td><input type="checkbox" class="fu_c" ${r.done?'checked':''}></td>
@@ -1303,7 +1303,7 @@ function bindFU(){
   const stamp=r=>{r.ts=new Date().toISOString();delete r.st_old};
   app.oninput=e=>{const i=e.target.closest('.fu_i');if(!i||!['note','phone'].includes(i.dataset.f))return;const[r]=R(i);r[i.dataset.f]=i.value;stamp(r);clearTimeout(bindFU.t);bindFU.t=setTimeout(fuSave,900)};
   app.onchange=e=>{const el=e.target;
-    if(el.classList.contains('fu_c')){const[r,s]=R(el);r.done=el.checked;if(el.checked){fuStart(s,r);r.doneAt=fuToday();r.cnt=fuN(r)+1;(r.log=r.log||[]).push({t:fuToday(),ch:'call'})}stamp(r);fuSave();draw();return}
+    if(el.classList.contains('fu_c')){const[r,s]=R(el);if(el.checked&&!confirm('یک تماس برای «'+s.name+'» ثبت شود؟')){el.checked=false;return}r.done=el.checked;if(el.checked){fuStart(s,r);r.doneAt=fuToday();r.cnt=fuN(r)+1;(r.log=r.log||[]).push({t:fuToday(),ch:'call'})}stamp(r);fuSave();draw();return}
     if(el.classList.contains('fu_j')){const sp=el.closest('.fu_d'),v=q=>+sp.querySelector(`[data-p=${q}]`).value,[r,s]=R(el);
       if(v('d')&&v('m')){const[a,b,c]=j2g(v('y'),v('m'),v('d'));r.next=`${a}-${String(b).padStart(2,'0')}-${String(c).padStart(2,'0')}`;r.done=false;fuStart(s,r)}else r.next='';stamp(r);fuSave();draw();return}
     if(el.classList.contains('fu_i')){const[r,s]=R(el);r[el.dataset.f]=el.value;if(el.dataset.f!=='phone'&&el.value)fuStart(s,r);stamp(r);fuSave();draw()}};
@@ -1311,7 +1311,9 @@ function bindFU(){
     const c=e.target.closest('[data-fs]');if(c){S.fs=S.fs===c.dataset.fs?'act':c.dataset.fs;draw();return}
     if(e.target.closest('[data-goal]')){const v=parseInt(prompt('هدف تماس در هفته:',localStorage.getItem('rionFUGoal')||25),10);if(v>0){localStorage.setItem('rionFUGoal',v);draw()}return}
     const x=e.target.closest('[data-fa]');if(!x)return;const[r,s]=R(x),act=x.dataset.fa;
-    if(act==='log'){fuStart(s,r);const n=fuN(r)+1;(r.log=r.log||[]).push({t:fuToday(),ch:x.dataset.ch});r.cnt=n;r.next='';r.done=false}
+    if(act==='log'){if(!confirm(FU_CH[x.dataset.ch]+' برای «'+s.name+'» ثبت شود؟'))return;fuStart(s,r);const n=fuN(r)+1;(r.log=r.log||[]).push({t:fuToday(),ch:x.dataset.ch});r.cnt=n;r.next='';r.done=false}
+    else if(act==='undo'){if(!confirm('آخرین تماس ثبت‌شدهٔ «'+s.name+'» حذف شود؟'))return;const n=Math.max(0,fuN(r)-1);(r.log||[]).pop();r.cnt=n;r.done=false;delete r.doneAt;
+      if(!n&&!r.note&&!r.reason&&!r.next){delete r.start;delete r.sj;delete r.sv}}
     else if(act==='ok'){(r.hist=r.hist||[]).push({start:r.start,back:fuToday(),amt:fuBought(s,r),reason:r.reason||'',note:r.note||'',cnt:r.cnt||0,log:r.log||[]});
       ['start','sj','sv','note','reason','next','done','doneAt','cnt','st','log'].forEach(f=>delete r[f])}
     else if(act==='close'){if(!confirm('این مغازه بسته شود و از لیست پیگیری خارج شود؟'))return;r.st='closed'}
