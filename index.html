@@ -1535,7 +1535,7 @@ function buildAcc(rows){
   if(!rows||!rows.length||!D){ACC=null;return}
   const CMAP={'D-1023/R01':'20020/02','D-1023/R02':'20020/03'};
   rows.forEach(r=>{const t=CMAP[r[2]];if(t){r[2]=t;r[3]='DELVAN RION'}});
-  const cust={},code={};let maxM=0;CAL.forEach(s=>{s.yus=0;s.ld=''});
+  const cust={},code={};let maxM=0;CAL.forEach(s=>{s.yus=0;s.ld='';s.acc=null});
   rows.forEach(([c,d,k,g,q,a,m,ds,cg])=>{
     if(m>maxM)maxM=m;
     const u=cust[c]||(cust[c]={name:c,cg:'',tot:0,act:0,amt:0,mo:Array(13).fill(0),codes:{},n:0});
