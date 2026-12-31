@@ -1437,7 +1437,7 @@ function viewSettings(){
   return `<div class="box"><h2>توکن گیت‌هاب</h2><p class="note">برای ذخیره‌ی لیست پخش کالیته در گیت‌هاب لازم است. فقط روی همین مرورگر ذخیره می‌شود.</p>
   <div class="upl" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="s_tok" type="password" placeholder="توکن گیت‌هاب" autocomplete="off" style="padding:8px 10px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;flex:1;min-width:240px;direction:ltr"><button class="btn sec" id="s_tokbtn">ثبت توکن</button><span class="note">${localStorage.getItem(GHK)?'توکن ثبت است':'توکن ثبت نشده'}</span></div></div>
   <div class="box"><h2>بارگذاری اکسل فروش</h2><p class="note">فایل فروش (xls). فقط در همین مرورگر خوانده می‌شود.</p>
-  <div class="upl"><button class="btn" onclick="$('afile').click()">بارگذاری اکسل فروش</button>${ACC?`<span class="ok">✔ ${fa(ACC.rows.length)} ردیف، ${fa(Math.round(ACC.total))} متر${(()=>{try{const u=JSON.parse(localStorage.getItem('rionAccUp')||'null');return u?' · آخرین بارگذاری: '+esc(u):''}catch(e){return ''}})()}</span>`:''}</div>${accPrevHTML()}</div>
+  <div class="upl"><button class="btn" onclick="$('afile').click()">بارگذاری اکسل فروش</button>${ACC?`<span class="ok">✔ ${fa(ACC.rows.length)} ردیف، ${fa(Math.round(ACC.total))} متر · ${ACC.rows.some(r=>r.length>9)?fa(ACC.rows.filter(r=>+r[9]).length)+' ردیف تخفیف‌دار':'برای تشخیص تخفیف فاکتور، اکسل را دوباره بارگذاری کنید'}${(()=>{try{const u=JSON.parse(localStorage.getItem('rionAccUp')||'null');return u?' · آخرین بارگذاری: '+esc(u):''}catch(e){return ''}})()}</span>`:''}</div>${accPrevHTML()}</div>
   <div class="box"><h2>بارگذاری اکسل انبار</h2><p class="note">فایل موجودی انبار (xls). ضایعات، اضافه طاقه و خرید از کارخانه از روی آن محاسبه می‌شود و در همین مرورگر ذخیره می‌شود.</p><p class="note"><b>ستون‌های لازم</b> (به همین ترتیب و موقعیت، ۱۳ ستون): ۱ ردیف، ۲ <b>عنوان تفصیلی</b> (طرف حساب؛ مثل «ضایعات»، «اضافات طاقه»، «پایاپود»)، ۳ تاریخ، ۴ <b>کد کالا</b>، ۵ <b>مقدار</b> (متر)، ۶ ردیابی، ۷ موجودی انبار، ۸ شماره، ۹ سند، ۱۰ <b>نوع</b> (مثل «خرید (داخلی)»)، ۱۱ کد تفصیلی، ۱۲ <b>ماه</b> (۱ تا ۸)، ۱۳ <b>گروه فروش</b> (مثل PAYA(RION) یا DELVAN(RION)). ستون‌های پررنگ مستقیماً استفاده می‌شوند و بقیه فقط باید در جای خود باشند. فایل باید همان خروجی XML اکسل (xls) نرم‌افزار انبار باشد.</p>
   <div class="upl"><button class="btn" onclick="$('wfile').click()">بارگذاری اکسل انبار</button>${WH&&WH.up?`<span class="ok">✔ ${WH.tot?fa(WH.tot)+' ردیف، '+fa(Math.round(WH.fac.paya.m+WH.fac.delvan.m))+' متر خرید · ':''}آخرین بارگذاری: ${esc(WH.up)}</span>`:''}</div></div>
   <div class="box"><h2>تنظیمات</h2><p class="note">این مقادیر فقط در همین مرورگر ذخیره می‌شوند.</p>
@@ -1508,7 +1508,7 @@ function parseAcc(t,S){S=S||{};S.rows=0;S.skip=0;S.hdr=null;S.bad=[];let rn=0;
     c=remap(c,S.hdr);
     const q=parseFloat(c[4]),m=parseInt(c[8]);
     if(!c[0]||isNaN(q)||isNaN(m)){S.skip++;S.bad.push([rn,!c[0]?'نام مشتری خالی':isNaN(q)?'متر نامعتبر: «'+c[4]+'»':'ماه نامعتبر: «'+c[8]+'»',c]);continue}
-    out.push([nz(c[0]),c[1],c[2],nz(c[3]),q,parseFloat(c[5])||0,m,c[9]||'',nz(c[10]||'')]);
+    out.push([nz(c[0]),c[1],c[2],nz(c[3]),q,parseFloat(c[5])||0,m,c[9]||'',nz(c[10]||''),parseFloat(String(c[7]||'').replace(/,/g,''))||0]);
   }
   return out;
 }
@@ -1578,8 +1578,8 @@ function codeTable(list,tot,mx){
 let DSC=null;
 function getDS(){if(!DSC){try{DSC=JSON.parse(localStorage.getItem('rionDisc')||'null')}catch(e){}if(!DSC||typeof DSC!=='object'||Array.isArray(DSC))DSC={};DSC.unit='rial';DSC.g=DSC.g||{};['p','t','y','f'].forEach(k=>{DSC.g[k]=DSC.g[k]||{shops:{}}});DSC.g.t.tiers=DSC.g.t.tiers||''}return DSC}
 const dsSave=()=>localStorage.setItem('rionDisc',JSON.stringify(getDS()));
-const dsSum=(s,m)=>{const o={a:0,r:0,q:0,qr:0};if(!ACC||!s.acc)return o;const cs=new Set(s.acc.cust);
-  ACC.rows.forEach(x=>{if(x[6]!==m||!isAct(x[3])||!cs.has(x[0]))return;if(x[4]<0){o.r+=Math.abs(x[5]);o.qr+=Math.abs(x[4])}else{o.a+=x[5];o.q+=x[4]}});
+const dsSum=(s,m)=>{const o={a:0,r:0,q:0,qr:0,qx:0};if(!ACC||!s.acc)return o;const cs=new Set(s.acc.cust);
+  ACC.rows.forEach(x=>{if(x[6]!==m||!isAct(x[3])||!cs.has(x[0]))return;if(Math.abs(+x[9]||0)>0){o.qx+=x[4];return}if(x[4]<0){o.r+=Math.abs(x[5]);o.qr+=Math.abs(x[4])}else{o.a+=x[5];o.q+=x[4]}});
   o.n=o.a-o.r;o.qn=o.q-o.qr;return o};
 const DS_STAIR=[[30,60,3e5],[60,100,5e5],[100,300,7e5],[300,1/0,1e6]];
 const dsStair=x=>DS_STAIR.reduce((a,[lo,hi,p])=>a+Math.max(0,Math.min(x,hi)-lo)*p,0);
@@ -1636,7 +1636,7 @@ function dsTbl(d,g,mo,ed){
   <tr><th style="${th}">مغازه</th><th style="${th}">راسته</th>${DS_COLS[g].map(c=>`<th style="${th}" class="n">${c}</th>`).join('')}<th style="${th}" class="n">تخفیف (ریال)</th>${ed?`<th style="${th}"></th>`:''}</tr>
   ${rows.map(x=>{const dl=ed?`<td style="${td}"><input class="ds_own" data-n="${esc(x.k)}" value="${esc((d.owners||{})[x.k]||'')}" placeholder="نام مالک" style="width:130px;padding:5px 8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;margin-left:8px"><input type="checkbox" class="ds_mv" data-n="${esc(x.k)}" ${DSSEL.has(x.k)?'checked':''} title="انتخاب برای جابجایی" style="margin-left:8px"><button class="ds_x" data-n="${esc(x.k)}" style="border:0;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit">حذف</button></td>`:'';
     if(x.miss)return `<tr><td style="${td}">${esc(x.k)}</td><td style="${td}" colspan="${DS_COLS[g].length+2}">در لیست پیدا نشد</td>${dl}</tr>`;
-    const o=x.s;const cells=`<td style="${td}" class="n">${fa(Math.round(o.a))}</td><td style="${td}" class="n">${fa(Math.round(o.r))}</td><td style="${td}" class="n">${fa(Math.round(o.n))}</td><td style="${td}" class="n">${fa(Math.round(o.qn*10)/10)} متر</td><td style="${td}" class="n">${fa(Math.round(x.r*10)/10)}٪</td>`;
+    const o=x.s;const cells=`<td style="${td}" class="n">${fa(Math.round(o.a))}</td><td style="${td}" class="n">${fa(Math.round(o.r))}</td><td style="${td}" class="n">${fa(Math.round(o.n))}</td><td style="${td}" class="n">${fa(Math.round(o.qn*10)/10)} متر${o.qx?`<div style="font-size:11px;color:#b45309">${fa(Math.round(o.qx*10)/10)} متر تخفیف‌دار، حساب نشد</div>`:''}</td><td style="${td}" class="n">${fa(Math.round(x.r*10)/10)}٪</td>`;
     return `<tr ${!ed&&!x.miss?`class="ds_row" data-n="${esc(x.k)}" style="cursor:pointer"`:''}><td style="${td}">${esc(x.k)}${!ed&&!x.miss?' 🖼':''}</td><td style="${td}">${esc(x.sh||'')}</td>${cells}<td style="${td}" class="n"><b>${fa(Math.round(x.disc))}</b></td>${dl}</tr>`}).join('')||`<tr><td style="${td}" colspan="${DS_COLS[g].length+3+(ed?1:0)}">هنوز مغازه‌ای در لیست نیست.</td></tr>`}
   <tr><td style="${td};background:#f8fafc" colspan="${DS_COLS[g].length+2}"><b>جمع تخفیف ${MONTHS[mo-1]}</b></td><td style="${td};background:#f8fafc" class="n"><b>${fa(Math.round(tot))} ریال</b></td>${ed?`<td style="${td};background:#f8fafc"></td>`:''}</tr></table>`;
 }
